@@ -9,12 +9,6 @@ stages:
   - apply
   - promote
 
-variables:
-  TF_IN_AUTOMATION: "true"
-  TF_INPUT: "false"
-  AWS_DEFAULT_REGION: "us-east-1"
-  # Set this to Tooling Role ARN in Phase 2
-  AWS_DEPLOY_ROLE_ARN: $AWS_DEPLOY_ROLE_ARN 
 
 # 1. SHARED AUTHENTICATION LOGIC
 .terraform_auth:
