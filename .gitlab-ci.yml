@@ -36,7 +36,7 @@ variables:
         --web-identity-token "${GITLAB_OIDC_TOKEN}" \
         --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
         --output text))
-        
+        echo "DEBUG: Successfully assumed role and set AWS credentials, value of AWS_ACCESS_KEY_ID is ${AWS_ACCESS_KEY_ID}"
       # Change directory to the environment folder
       cd IAC_template/environments/${CI_ENVIRONMENT_NAME}
       terraform init -input=false
