@@ -32,6 +32,7 @@ terraform {
 # 2. THE PROVIDER BLOCK (The actual connection)
 
 provider "aws" {
+  
   region = "us-east-1"
 
   # ==========================================================
