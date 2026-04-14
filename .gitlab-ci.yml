@@ -25,6 +25,7 @@ variables:
       apk add --no-cache curl unzip bash aws-cli libc6-compat
       aws --version
       terraform --version
+      echo "DEBUG: ARN is [${AWS_DEPLOY_ROLE_ARN}]"
       export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s" \
       $(aws sts assume-role-with-web-identity \
         --role-arn ${AWS_DEPLOY_ROLE_ARN} \
