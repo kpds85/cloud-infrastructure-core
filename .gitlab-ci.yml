@@ -23,6 +23,7 @@ variables:
       aud: https://gitlab.com
   before_script:
     - |
+      export | grep AWS_DEPLOY_ROLE_ARN
       apk add --no-cache curl unzip bash aws-cli libc6-compat
       aws --version
       terraform --version
