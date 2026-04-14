@@ -5,6 +5,7 @@ stages:
   - validate
   - plan
   - apply
+  - promote
 
 variables:
   TF_IN_AUTOMATION: "true"
