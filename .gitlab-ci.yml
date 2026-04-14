@@ -1,4 +1,4 @@
-image: 
+image:
   name: hashicorp/terraform:latest
   entrypoint: [""]
 
@@ -9,23 +9,26 @@ stages:
   - apply
   - promote
 
+variables:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  AWS_DEFAULT_REGION: "us-east-1"
+  # Note: AWS_DEPLOY_ROLE_ARN is removed here. 
+  # GitLab will pull it automatically from Settings > CI/CD > Variables.
 
 # 1. SHARED AUTHENTICATION LOGIC
 .terraform_auth:
   id_tokens:
     GITLAB_OIDC_TOKEN: 
       aud: https://gitlab.com
-  variables:
-    TF_IN_AUTOMATION: "true"
-    TF_INPUT: "false"
-    AWS_DEFAULT_REGION: "us-east-1"
   before_script:
     - |
-      # Note: hashicorp/terraform:latest is Alpine-based, so apk works
+      # Install tools (Required for hashicorp/terraform image)
       apk add --no-cache curl unzip bash aws-cli libc6-compat
-      echo "DEBUG: ARN is: ${AWS_DEPLOY_ROLE_ARN}"
       
-      # Perform the assume-role
+      echo "DEBUG: Attempting to assume role: ${AWS_DEPLOY_ROLE_ARN}"
+      
+      # Assume Role and Export Credentials
       export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s" \
       $(aws sts assume-role-with-web-identity \
         --role-arn "${AWS_DEPLOY_ROLE_ARN}" \
@@ -33,47 +36,45 @@ stages:
         --web-identity-token "${GITLAB_OIDC_TOKEN}" \
         --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
         --output text))
-    - cd IAC_template/environments/${CI_ENVIRONMENT_NAME}
-    - terraform init -input=false
+        
+      # Change directory to the environment folder
+      cd IAC_template/environments/${CI_ENVIRONMENT_NAME}
+      terraform init -input=false
 
-# 2. GLOBAL FORMATTING (Runs on all branches/MRs)
+# 2. GLOBAL FORMATTING
 terraform_fmt:
   stage: fmt
   script: [ "terraform fmt -check -recursive" ]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == "main"'
 
-# 3. DEV ENVIRONMENT (Triggered by Merge Requests & Main Branch)
-# Used for Plan jobs: Shows up in MRs AND on the Main branch
+# 3. DEV ENVIRONMENT
 .dev_plan_rules:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main"'
 
-# Used for Apply jobs: ONLY shows up on the Main branch
 .dev_apply_rules:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
-# --- Job Definitions ---
-
 plan_dev:
-  extends: [.terraform_auth, .dev_plan_rules] # Uses the combined rules
+  extends: [.terraform_auth, .dev_plan_rules]
   stage: plan
   environment: { name: dev }
   script: [ "terraform plan -out=tfplan" ]
   artifacts:
-    paths: [ "environments/dev/tfplan" ]
+    paths: [ "IAC_template/environments/dev/tfplan" ] # Path relative to project root
 
 apply_dev:
-  extends: [.terraform_auth, .dev_apply_rules] # Only shows on Main branch!
+  extends: [.terraform_auth, .dev_apply_rules]
   stage: apply
   environment: { name: dev }
   script: [ "terraform apply -auto-approve tfplan" ]
   when: manual
   needs: ["plan_dev"]
 
-# 4. TEST & PROD ENVIRONMENTS (Triggered ONLY by Tags v*.*.*)
+# 4. TEST & PROD ENVIRONMENTS
 .tag_rules:
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
@@ -84,27 +85,26 @@ plan_test:
   environment: { name: test }
   script: [ "terraform plan -out=tfplan" ]
   artifacts:
-    paths: [ "environments/test/tfplan" ]
+    paths: [ "IAC_template/environments/test/tfplan" ]
 
 apply_test:
   extends: [.terraform_auth, .tag_rules]
   stage: apply
   environment: { name: test }
   script: [ "terraform apply -auto-approve tfplan" ]
-  # Automated tests can be added here as a "needs" job
 
 plan_prod:
   extends: [.terraform_auth, .tag_rules]
   stage: promote
   environment: { name: prod }
   script: [ "terraform plan -out=tfplan" ]
-  needs: ["apply_test"] # Only plan Prod if Test was successfully applied
+  needs: ["apply_test"]
   artifacts:
-    paths: [ "environments/prod/tfplan" ]
+    paths: [ "IAC_template/environments/prod/tfplan" ]
 
 apply_prod:
   extends: [.terraform_auth, .tag_rules]
   stage: promote
   environment: { name: prod }
-  when: manual # FINAL ENTERPRISE APPROVAL GATE
+  when: manual
   script: [ "terraform apply -auto-approve tfplan" ]
