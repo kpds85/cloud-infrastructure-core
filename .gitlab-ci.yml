@@ -19,7 +19,8 @@ variables:
 # 1. SHARED AUTHENTICATION LOGIC
 .terraform_auth:
   id_tokens:
-    GITLAB_OIDC_TOKEN: { aud: https://gitlab.com }
+    GITLAB_OIDC_TOKEN: 
+      aud: https://gitlab.com
   before_script:
     - |
       apk add --no-cache curl unzip bash aws-cli libc6-compat
