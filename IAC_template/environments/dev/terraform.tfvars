@@ -1,0 +1,12 @@
+# -----------------------------------------------------------------------------
+# Environment-Specific Values
+# -----------------------------------------------------------------------------
+# Purpose:
+#   - Provides concrete values for variables defined in variables.tf for dev environment
+#
+
+region             = "us-east-1"
+env_name           = "dev"
+vpc_cidr           = "10.0.0.0/23"
+dsv_on_prem_cidr   = "120.61.198.10/32"
+bucket_name        = "dsv-uploads-dev-unique-id"

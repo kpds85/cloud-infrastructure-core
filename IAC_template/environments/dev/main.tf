@@ -1,0 +1,75 @@
+# -----------------------------------------------------------------------------
+# Dev Environment - Infrastructure as Code
+# -----------------------------------------------------------------------------
+# Purpose:
+#   - Calls each module with dev specific variable values to provision the resources specified in modules.
+#
+# Responsibilities:
+#   - Instantiate core modules (VPC, RDS, Secrets, Lambda, API Gateway).
+#   - Use smaller instance sizes and minimal cost configurations.
+#
+# Notes:
+#   - This environment is non-production, teardown is expected after demos/tests.
+#   - CI/CD pipeline automatically applies changes on dev branch without approval.
+
+
+# 1. THE TERRAFORM BLOCK
+terraform {
+  required_version = ">= 1.2"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+
+  # Backend settings go here too
+  backend "s3" {
+    # (Values usually passed via backend.tfvars during init)
+  }
+}
+
+# 2. THE PROVIDER BLOCK (The actual connection)
+
+provider "aws" {
+  region = "us-east-1"
+
+  # ==========================================================
+  # PHASE 2: CROSS-ACCOUNT "HOP"
+  # Uncomment this block when your Tooling/Dev account setup is ready.
+  # ==========================================================
+  # assume_role {
+  #   role_arn     = var.target_execution_role_arn
+  #   session_name = "GitLab-${var.env}-Deployment"
+  # }
+}
+module "vpc" {
+  source             = "../../modules/vpc"
+  vpc_cidr           = var.vpc_cidr
+  dsv_on_prem_cidr = var.dsv_on_prem_cidr
+  env   = var.env_name
+}
+
+module "s3" {
+  source      = "../../modules/s3"
+  bucket_name = var.bucket_name
+  env   = var.env_name
+}
+
+module "iam" {
+  source     = "../../modules/iam"
+  bucket_arn = module.s3.bucket_arn
+  env   = var.env_name
+}
+
+# AWS IoT module configuration
+# - Creates IoT things, certificates, and policies for device connectivity
+# - Uses environment-specific naming to isolate resources per environment
+
+# module "iot" {
+#    source     = "../../modules/iot"
+#    thing_name = "PlantDevice_${var.env_name}"  # Unique device identifier per environment
+#    region     = var.region                      # AWS region for IoT resources
+#    env        = var.env_name                    # Environment tag for resource organization
+#    role_arn   = module.iam.role_arn             # IAM role for IoT service permissions
+#}
