@@ -32,7 +32,7 @@ terraform {
 # 2. THE PROVIDER BLOCK (The actual connection)
 
 provider "aws" {
-  
+
   region = "us-east-1"
 
   # ==========================================================
@@ -45,22 +45,22 @@ provider "aws" {
   # }
 }
 module "vpc" {
-  source             = "../../modules/vpc"
-  vpc_cidr           = var.vpc_cidr
+  source           = "../../modules/vpc"
+  vpc_cidr         = var.vpc_cidr
   dsv_on_prem_cidr = var.dsv_on_prem_cidr
-  env   = var.env_name
+  env              = var.env_name
 }
 
 module "s3" {
   source      = "../../modules/s3"
   bucket_name = var.bucket_name
-  env   = var.env_name
+  env         = var.env_name
 }
 
 module "iam" {
   source     = "../../modules/iam"
   bucket_arn = module.s3.bucket_arn
-  env   = var.env_name
+  env        = var.env_name
 }
 
 # AWS IoT module configuration
