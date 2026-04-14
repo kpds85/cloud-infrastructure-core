@@ -22,23 +22,23 @@ variables:
     GITLAB_OIDC_TOKEN: 
       aud: https://gitlab.com
   variables:
-    # Forces the runner to expand the variable before script execution
-    TARGET_ARN: ${AWS_DEPLOY_ROLE_ARN} 
+    TF_IN_AUTOMATION: "true"
+    TF_INPUT: "false"
+    AWS_DEFAULT_REGION: "us-east-1"
   before_script:
     - |
-      
+      # Note: hashicorp/terraform:latest is Alpine-based, so apk works
       apk add --no-cache curl unzip bash aws-cli libc6-compat
-      aws --version
-      terraform --version
-      echo "DEBUG: ARN is:  ${TARGET_ARN}"
+      echo "DEBUG: ARN is: ${AWS_DEPLOY_ROLE_ARN}"
+      
+      # Perform the assume-role
       export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s" \
       $(aws sts assume-role-with-web-identity \
-        --role-arn ${AWS_DEPLOY_ROLE_ARN} \
+        --role-arn "${AWS_DEPLOY_ROLE_ARN}" \
         --role-session-name "GitLab-TF-${CI_PIPELINE_ID}" \
-        --web-identity-token ${GITLAB_OIDC_TOKEN} \
+        --web-identity-token "${GITLAB_OIDC_TOKEN}" \
         --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
         --output text))
-    # DYNAMIC DIRECTORY SWITCHING
     - cd IAC_template/environments/${CI_ENVIRONMENT_NAME}
     - terraform init -input=false
 
