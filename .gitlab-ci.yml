@@ -5,6 +5,7 @@ stages:
   - validate
   - plan
   - apply
+  - promote
 
 variables:
   TF_IN_AUTOMATION: "true"
@@ -89,7 +90,7 @@ apply_test:
 
 plan_prod:
   extends: [.terraform_auth, .tag_rules]
-  stage: plan
+  stage: promote
   environment: { name: prod }
   script: [ "terraform plan -out=tfplan" ]
   needs: ["apply_test"] # Only plan Prod if Test was successfully applied
@@ -98,7 +99,7 @@ plan_prod:
 
 apply_prod:
   extends: [.terraform_auth, .tag_rules]
-  stage: apply
+  stage: promote
   environment: { name: prod }
   when: manual # FINAL ENTERPRISE APPROVAL GATE
   script: [ "terraform apply -auto-approve tfplan" ]
