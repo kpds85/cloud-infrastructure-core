@@ -57,11 +57,11 @@ module "s3" {
   env         = var.env_name
 }
 
-module "iam" {
-  source     = "../../modules/iam"
-  bucket_arn = module.s3.bucket_arn
-  env        = var.env_name
-}
+#module "iam" {
+#  source     = "../../modules/iam"
+#  bucket_arn = module.s3.bucket_arn
+#  env        = var.env_name
+#}
 
 # AWS IoT module configuration
 # - Creates IoT things, certificates, and policies for device connectivity
