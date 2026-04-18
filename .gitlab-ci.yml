@@ -39,7 +39,7 @@ variables:
         echo "DEBUG: Successfully assumed role and set AWS credentials, value of AWS_ACCESS_KEY_ID is ${AWS_ACCESS_KEY_ID}"
       # Change directory to the environment folder
       cd IAC_template/environments/${CI_ENVIRONMENT_NAME}
-      terraform init -input=false
+      terraform init -input=false -backend-config=backend.tfvars
 
 # 2. GLOBAL FORMATTING
 terraform_fmt:
