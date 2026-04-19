@@ -10,57 +10,6 @@
 #   - Configure security groups for S3.
 #
 
-
-
-# Standard VPC
-
-
-# Subnet for Lambda/ECS
-resource "aws_subnet" "private" {
-  vpc_id     = aws_vpc.this.id
-  cidr_block = "10.0.1.0/24"
-  tags       = { Name = "private-subnet" }
-}
-
-resource "aws_route_table" "private" {
-  vpc_id = aws_vpc.this.id
-}
-
-resource "aws_route_table_association" "private_assoc" {
-  subnet_id      = aws_subnet.private.id
-  route_table_id = aws_route_table.private.id
-}
-
-# USE CASE 2: Gateway Endpoint (Free, Internal VPC traffic)
-resource "aws_vpc_endpoint" "s3_gateway" {
-  vpc_id            = aws_vpc.this.id
-  service_name      = "com.amazonaws.${var.aws_region}.s3"
-  vpc_endpoint_type = "Gateway"
-  route_table_ids   = [aws_route_table.private.id]
-}
-
-# USE CASE 1 PREP: Interface Endpoint (For Plant via Direct Connect)
-resource "aws_security_group" "s3_interface_sg" {
-  name   = "s3-interface-sg-${var.env}"
-  vpc_id = aws_vpc.this.id
-
-  ingress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = [var.dsv_on_prem_cidr]
-  }
-}
-
-resource "aws_vpc_endpoint" "s3_interface" {
-  vpc_id              = aws_vpc.this.id
-  service_name        = "com.amazonaws.${var.aws_region}.s3"
-  vpc_endpoint_type   = "Interface"
-  security_group_ids  = [aws_security_group.s3_interface_sg.id]
-  subnet_ids          = [aws_subnet.private.id]
-  private_dns_enabled = false # Must be false for S3 to coexist with Gateway
-}
-
 # -----------------------------------------------------------------------------
 # 1. VPC & Core Networking (10.0.0.0/23)
 # -----------------------------------------------------------------------------
