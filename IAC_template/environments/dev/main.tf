@@ -49,10 +49,13 @@ module "vpc" {
   vpc_cidr         = var.vpc_cidr
   dsv_on_prem_cidr = var.dsv_on_prem_cidr
   env              = var.env_name
+  aws_region           = var.region
 }
 
 module "s3" {
   source      = "../../modules/s3"
+  s3_gateway_id   = module.vpc.s3_gateway_id
+  s3_interface_id = module.vpc.s3_interface_id
   bucket_name = var.bucket_name
   env         = var.env_name
 }

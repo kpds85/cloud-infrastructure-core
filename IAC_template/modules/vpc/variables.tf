@@ -4,3 +4,5 @@
 variable "vpc_cidr" { type = string }
 variable "env" { type = string }
 variable "dsv_on_prem_cidr" { type = string }
+variable "aws_region" { type = string}
+

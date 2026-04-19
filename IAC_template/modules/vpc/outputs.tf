@@ -4,4 +4,7 @@
 
 
 output "vpc_id" { value = aws_vpc.this.id }
-output "s3_sg_id" { value = aws_security_group.s3_endpoint_sg.id }
+output "s3_gateway_id" {value = aws_vpc_endpoint.s3_gateway.id}
+output "s3_interface_id" {value = aws_vpc_endpoint.s3_interface.id}
+
+
