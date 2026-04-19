@@ -39,7 +39,7 @@ resource "aws_s3_bucket_policy" "restrict_to_endpoints" {
             # Allows both the Free Gateway (Lambda) and the Private Interface (Plant)
             "aws:sourceVpce" = [
               var.s3_gateway_id,
-              var.s3_interface_id  
+              var.s3_interface_id
             ]
           }
         }

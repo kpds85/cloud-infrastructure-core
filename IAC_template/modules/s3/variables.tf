@@ -4,4 +4,4 @@
 variable "bucket_name" { type = string }
 variable "env" { type = string }
 variable "s3_gateway_id" { type = string }
-variable "s3_interface_id" { type = string}
+variable "s3_interface_id" { type = string }
