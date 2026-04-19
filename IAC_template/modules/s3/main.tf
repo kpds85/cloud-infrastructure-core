@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # Purpose:
 #   - Provide secure storage for plant image uploads and AI model artifacts.
-    - Define endpoints only policy to access the S3.
+#   - Define endpoints only policy to access the S3.
 
 
 resource "aws_s3_bucket" "this" {
