@@ -35,6 +35,14 @@ provider "aws" {
 
   region = "us-east-1"
 
+  default_tags {
+    tags = {
+      Environment = var.env_name
+      Project     = "FAIR_${var.env_name}"
+      Owner       = "Ferrari-NBD-Department"
+      ManagedBy   = "Terraform"
+    }
+  }
   # ==========================================================
   # PHASE 2: CROSS-ACCOUNT "HOP"
   # Uncomment this block when your Tooling/Dev account setup is ready.
@@ -44,6 +52,25 @@ provider "aws" {
   #   session_name = "GitLab-${var.env}-Deployment"
   # }
 }
+
+resource "aws_resourcegroups_group" "poc_group" {
+  name = "FAIR_${var.env_name}_group"
+
+  resource_query {
+    query = <<JSON
+{
+  "ResourceTypeFilters": ["AWS::AllSupported"],
+  "TagFilters": [
+    {
+      "Key": "Project",
+      "Values": ["FAIR_${var.env_name}"]
+    }
+  ]
+}
+JSON
+  }
+}
+
 module "vpc" {
   source           = "../../modules/vpc"
   vpc_cidr         = var.vpc_cidr
