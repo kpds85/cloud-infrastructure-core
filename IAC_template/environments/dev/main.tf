@@ -24,7 +24,7 @@ terraform {
   }
 
   # Backend settings go here too
-  backend "s3" {
+  backend "local" {
     # (Values usually passed via backend.tfvars during init)
   }
 }
@@ -58,6 +58,24 @@ module "s3" {
   s3_interface_id = module.vpc.s3_interface_id
   bucket_name     = var.bucket_name
   env             = var.env_name
+}
+
+module "rds" {
+  source          = "../../modules/rds"
+  db_subnet_group_name = module.vpc.aws_db_subnet_group_name
+  rds_sg_id = module.vpc.rds_sg_id
+  env  = var.env_name
+  db_password = var.db_password
+}
+
+module "lambda" {
+  source = "../../modules/lambda"
+  env             = var.env_name
+  s3_bucket_arn   = module.s3.bucket_arn
+  private_subnet_ids = module.vpc.subnet_ids
+  lambda_sg_id = module.vpc.lambda_sg_id
+  s3_bucket_name = module.s3.bucket_name
+  rds_address = module.rds.rds_address
 }
 
 #module "iam" {

@@ -14,3 +14,20 @@
 #   - Secrets Manager stores DB credentials (username/password).
 #   - Lambda retrieves DB credentials securely at runtime.
 #   - Outputs DB endpoint and port for use in other modules.
+
+resource "aws_db_instance" "this" {
+  identifier           = "plant-db-${var.env}"
+  allocated_storage    = 20
+  engine               = "mysql"
+  engine_version       = "8.0"
+  instance_class       = "db.t3.micro"
+  db_name              = "plantdata"
+  username             = "admin"
+  password             = var.db_password
+
+  # Networking - This is the key for your VPC setup
+  db_subnet_group_name   = var.db_subnet_group_name
+  vpc_security_group_ids = [var.rds_sg_id]
+  skip_final_snapshot    = true
+  publicly_accessible    = false # Keeps it private!
+}
