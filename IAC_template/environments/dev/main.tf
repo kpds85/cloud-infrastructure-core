@@ -24,7 +24,7 @@ terraform {
   }
 
   # Backend settings go here too
-  backend "local" {
+  backend "s3" {
     # (Values usually passed via backend.tfvars during init)
   }
 }
