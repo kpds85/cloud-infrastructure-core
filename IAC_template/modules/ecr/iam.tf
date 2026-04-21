@@ -1,0 +1,1 @@
+# To provide IAM Role as in who is allowed to push and pull from the ecr repo
