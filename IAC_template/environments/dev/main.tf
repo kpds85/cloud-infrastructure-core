@@ -87,12 +87,18 @@ module "s3" {
   env             = var.env_name
 }
 
+module "secrets" {
+  source = "../../modules/secrets"
+  env    = var.env_name
+}
+
 module "rds" {
   source               = "../../modules/rds"
   db_subnet_group_name = module.vpc.aws_db_subnet_group_name
   rds_sg_id            = module.vpc.rds_sg_id
   env                  = var.env_name
-  db_password          = var.db_password
+  db_password          = module.secrets.db_password
+  kms_key_arn          = module.secrets.kms_key_arn
 }
 
 module "ecr" {
@@ -109,6 +115,8 @@ module "lambda" {
   s3_bucket_name     = module.s3.bucket_name
   rds_address        = module.rds.rds_address
   lambda_repo_url    = module.ecr.repository_urls["lambda-api-1"]
+  db_secret_arn      = module.secrets.secret_arn
+  kms_key_arn        = module.secrets.kms_key_arn
 }
 
 # Deploy API Gateway AFTER Lambda (uses Lambda outputs)
@@ -120,20 +128,4 @@ module "api_gateway" {
   allowed_origins      = ["*"]
 }
 
-#module "iam" {
-#  source     = "../../modules/iam"
-#  bucket_arn = module.s3.bucket_arn
-#  env        = var.env_name
-#}
 
-# AWS IoT module configuration
-# - Creates IoT things, certificates, and policies for device connectivity
-# - Uses environment-specific naming to isolate resources per environment
-
-# module "iot" {
-#    source     = "../../modules/iot"
-#    thing_name = "PlantDevice_${var.env_name}"  # Unique device identifier per environment
-#    region     = var.region                      # AWS region for IoT resources
-#    env        = var.env_name                    # Environment tag for resource organization
-#    role_arn   = module.iam.role_arn             # IAM role for IoT service permissions
-#}

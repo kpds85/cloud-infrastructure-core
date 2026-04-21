@@ -37,3 +37,25 @@ resource "aws_iam_role_policy" "s3_access" {
   })
 }
 
+# 3. Custom Policy for KMS Access
+
+resource "aws_iam_role_policy" "lambda_secret_kms_access" {
+  name = "lambda-db-access-policy"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "secretsmanager:GetSecretValue"
+        Resource = var.db_secret_arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = "kms:Decrypt"
+        Resource = var.kms_key_arn
+      }
+    ]
+  })
+}

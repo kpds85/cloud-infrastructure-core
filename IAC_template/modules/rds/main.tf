@@ -23,7 +23,11 @@ resource "aws_db_instance" "this" {
   instance_class    = "db.t3.micro"
   db_name           = "plantdata"
   username          = "admin"
-  password          = var.db_password
+  password          = var.db_password # Injected from secrets module
+
+  storage_encrypted = true
+  kms_key_id        = var.kms_key_arn # Encrypts the disk
+
 
   # Networking - This is the key for your VPC setup
   db_subnet_group_name   = var.db_subnet_group_name

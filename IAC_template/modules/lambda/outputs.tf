@@ -1,6 +1,6 @@
 # Output values from Lambda module
 output "lambda_function_arn" {
-  value       = aws_lambda_function.this.arn
+  value       = aws_lambda_function.this.invoke_arn
   description = "The ARN of the Lambda function"
 }
 

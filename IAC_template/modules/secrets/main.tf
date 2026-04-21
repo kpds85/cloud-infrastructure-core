@@ -2,6 +2,7 @@
 # Secrets Manager Module
 # -----------------------------------------------------------------------------
 # Purpose:
+#   - The Vault of all sensitive information
 #   - Securely store sensitive information (DB credentials).
 #   - Provide controlled access to Lambda via IAM policies.
 #
@@ -13,3 +14,22 @@
 #   - Lambda execution role includes policy to read this secret.
 #   - RDS credentials are injected into the secret at provisioning.
 #   - Outputs secret ARN for Lambda environment variables.
+
+# 1. Generate a strong random password
+resource "random_password" "db_password" {
+  length           = 16
+  special          = true
+  override_special = "!#$%&*()-_=+[]{}<>:?"
+}
+
+# 2. Create the Secret "Container"
+resource "aws_secretsmanager_secret" "db_secret" {
+  name       = "rds-db-password-${var.env}"
+  kms_key_id = aws_kms_key.rds_key.arn # Link to your KMS key
+}
+
+# 3. Store the random password inside the container
+resource "aws_secretsmanager_secret_version" "db_password_val" {
+  secret_id     = aws_secretsmanager_secret.db_secret.id
+  secret_string = random_password.db_password.result
+}
