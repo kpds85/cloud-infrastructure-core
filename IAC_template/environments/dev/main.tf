@@ -95,6 +95,11 @@ module "rds" {
   db_password          = var.db_password
 }
 
+module "ecr" {
+  source           = "../../modules/ecr"
+  repository_names = var.repository_names
+}
+
 module "lambda" {
   source             = "../../modules/lambda"
   env                = var.env_name
@@ -103,6 +108,7 @@ module "lambda" {
   lambda_sg_id       = module.vpc.lambda_sg_id
   s3_bucket_name     = module.s3.bucket_name
   rds_address        = module.rds.rds_address
+  lambda_repo_url    = module.ecr.repository_urls["lambda-api-1"]
 }
 
 #module "iam" {
