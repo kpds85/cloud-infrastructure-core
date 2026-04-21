@@ -12,4 +12,3 @@ variable "dsv_on_prem_cidr" {}
 variable "bucket_name" {}
 variable "db_password" {}
 variable "repository_names" { default = [] }
-variable "lambda_repo_url" {}
