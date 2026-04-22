@@ -31,6 +31,7 @@ resource "aws_lambda_function" "this" {
   handler       = "app.handler"
   package_type  = "Image"
 
+  # Below code to be deleted
   # Uses the ZIP created by the archive_file data block, PRODUCTION 
   # CHANGE: Point to your ECR Image URI instead of 'filename' later like  
   # filename         = data.archive_file.lambda_zip.output_path
