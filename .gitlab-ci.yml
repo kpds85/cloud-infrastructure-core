@@ -45,17 +45,17 @@ terraform_fmt:
   stage: fmt
   script: [ "terraform fmt -check -recursive" ]
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
 
 # 3. DEV ENVIRONMENT
 .dev_plan_rules:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
 
 .dev_apply_rules:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
 
 plan_dev:
   extends: [.terraform_auth, .dev_plan_rules]
@@ -103,6 +103,7 @@ apply_test:
   extends: [.terraform_auth, .tag_rules]
   stage: apply
   environment: { name: test }
+  when: manual
   script: [ "terraform apply -auto-approve tfplan" ]
 
 plan_prod:
