@@ -47,7 +47,7 @@ terraform_fmt:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"' 
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "develop"''
+    - if: '$CI_COMMIT_BRANCH == "develop"'
 
 # 3. DEV ENVIRONMENT
 .dev_plan_rules:
