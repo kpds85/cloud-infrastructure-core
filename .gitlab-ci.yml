@@ -14,8 +14,6 @@ variables:
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
   AWS_DEFAULT_REGION: "us-east-1"
-  # Note: AWS_DEPLOY_ROLE_ARN is removed here. 
-  # GitLab will pull it automatically from Settings > CI/CD > Variables.
 
 # 1. SHARED AUTHENTICATION LOGIC
 .terraform_auth:

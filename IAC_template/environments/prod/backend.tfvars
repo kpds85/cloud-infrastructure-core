@@ -16,7 +16,8 @@
 #
 # -----------------------------------------------------------------------------
 
-bucket         = "<replace-with-s3-bucket-name-in-tooling-account>"
-key            = "<replace-with-state-file-path-in-tooling-account>"
-region         = "<replace-with-region-in-tooling-account>"
-dynamodb_table = "<replace-with-lock-table-in-tooling-account>"
+bucket         = "fair-prod-tf-state-bucket"
+key            = "environments/prod/terraform.tfstate"
+region         = "us-east-1"
+dynamodb_table = "fair-prod-tf-lock-table"
+encrypt        = true
