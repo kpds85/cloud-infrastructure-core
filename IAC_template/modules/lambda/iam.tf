@@ -7,19 +7,32 @@ resource "aws_iam_role" "this" {
     Statement = [{
       Action    = "sts:AssumeRole"
       Effect    = "Allow"
-      Principal = { Service = "://amazonaws.com" }
+      Principal = { Service = "lambda.amazonaws.com" }
     }]
   })
 }
 
-# 2. Attach Managed Policy for VPC Networking 
-# This provides the ec2:CreateNetworkInterface permissions you asked about
-resource "aws_iam_role_policy_attachment" "vpc_access" {
+
+
+# 2. Basic Execution (Logging)
+resource "aws_iam_role_policy_attachment" "basic" {
+  role       = aws_iam_role.this.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+# 3. VPC Access (Required for RDS connectivity)
+resource "aws_iam_role_policy_attachment" "vpc" {
   role       = aws_iam_role.this.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
 
-# 3. Custom Policy for S3 Access
+# 4. ECR Pull (Required to download your Docker image)
+resource "aws_iam_role_policy_attachment" "ecr" {
+  role       = aws_iam_role.this.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaECRImageRetrievalPolicy"
+}
+
+# 5. Custom Policy for S3 Access
 resource "aws_iam_role_policy" "s3_access" {
   name = "lambda-s3-access-${var.env}"
   role = aws_iam_role.this.id
@@ -37,7 +50,7 @@ resource "aws_iam_role_policy" "s3_access" {
   })
 }
 
-# 3. Custom Policy for KMS Access
+# 6. Custom Policy for KMS Access to retrieve RDS db connection strings
 
 resource "aws_iam_role_policy" "lambda_secret_kms_access" {
   name = "lambda-db-access-policy"
