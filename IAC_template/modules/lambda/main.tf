@@ -28,8 +28,8 @@ data "archive_file" "lambda_zip" {
 resource "aws_lambda_function" "this" {
   function_name = "api-handler-${var.env}"
   role          = aws_iam_role.this.arn
-  handler       = "index.handler"
-  runtime       = "python3.9"
+  handler       = "app.handler"
+  package_type  = "Image"
 
   # Uses the ZIP created by the archive_file data block, PRODUCTION 
   # CHANGE: Point to your ECR Image URI instead of 'filename' later like  
