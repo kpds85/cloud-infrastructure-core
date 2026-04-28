@@ -11,3 +11,4 @@ vpc_cidr         = "10.0.0.0/23"
 dsv_on_prem_cidr = "120.61.198.10/32"
 bucket_name      = "plant-uploads-dev"
 repository_names = ["lambda-api-1"]
+trusted_accounts = ["test-account-number", "prod-account-number"]
