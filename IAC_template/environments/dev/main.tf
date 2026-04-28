@@ -104,6 +104,10 @@ module "rds" {
 module "ecr" {
   source           = "../../modules/ecr"
   repository_names = var.repository_names
+  environment      = var.env_name
+  trusted_accounts = var.trusted_accounts
+
+
 }
 
 module "lambda" {
