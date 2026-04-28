@@ -39,3 +39,28 @@ resource "aws_ecr_lifecycle_policy" "cleanup" {
     }]
   })
 }
+
+
+resource "aws_ecr_repository_policy" "dev_cross_account_access" {
+  # This tells Terraform: 
+  # If env is dev, loop through the repos. If not, the map is empty {} and nothing is created.
+  for_each = var.environment == "dev" ? aws_ecr_repository.this : {}
+
+  repository = each.value.name
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [{
+      Sid    = "AllowTestAndProdToPullFromDev",
+      Effect = "Allow",
+      Principal = {
+        # Using the same list of accounts you defined in variables
+        AWS = [for acc in var.trusted_accounts : "arn:aws:iam::${acc}:root"]
+      },
+      Action = [
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer"
+      ]
+    }]
+  })
+}

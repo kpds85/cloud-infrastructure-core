@@ -11,3 +11,4 @@ variable "vpc_cidr" {}
 variable "dsv_on_prem_cidr" {}
 variable "bucket_name" {}
 variable "repository_names" { default = [] }
+variable "trusted_accounts" { default = [] }
