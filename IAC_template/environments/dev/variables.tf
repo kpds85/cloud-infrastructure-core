@@ -12,3 +12,14 @@ variable "dsv_on_prem_cidr" {}
 variable "bucket_name" {}
 variable "repository_names" { default = [] }
 variable "trusted_accounts" { default = [] }
+variable "log_retention" {
+  type    = number
+  default = 7
+}
+variable "enable_flow_log" {
+  description = "Whether to enable VPC Flow Logs"
+  type        = bool
+  default     = false
+}
+
+

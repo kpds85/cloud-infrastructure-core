@@ -124,3 +124,19 @@ resource "aws_db_subnet_group" "this" {
   tags       = { Name = "db-subnet-group" }
 }
 
+#Logging
+# 1. Create the Log Group
+resource "aws_cloudwatch_log_group" "vpc_flow" {
+  count             = var.enable_flow_log ? 1 : 0
+  name              = "/aws/vpc-flow-log/${var.env}"
+  retention_in_days = var.log_retention_days
+}
+
+# 2. Create the Flow Log
+resource "aws_flow_log" "main" {
+  count           = var.enable_flow_log ? 1 : 0
+  iam_role_arn    = aws_iam_role.vpc_flow_log[0].arn
+  log_destination = aws_cloudwatch_log_group.vpc_flow[0].arn
+  traffic_type    = "ALL"
+  vpc_id          = aws_vpc.this.id # Ensure this matches your VPC resource name
+}

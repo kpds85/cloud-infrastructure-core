@@ -24,7 +24,7 @@ terraform {
   }
 
   # Backend settings go here too
-  backend "s3" {
+  backend "local" {
     # (Values usually passed via backend.tfvars during init)
   }
 }
@@ -72,64 +72,68 @@ JSON
 }
 
 module "vpc" {
-  source           = "../../modules/vpc"
-  vpc_cidr         = var.vpc_cidr
-  dsv_on_prem_cidr = var.dsv_on_prem_cidr
-  env              = var.env_name
-  aws_region       = var.region
-}
-
-module "s3" {
-  source          = "../../modules/s3"
-  s3_gateway_id   = module.vpc.s3_gateway_id
-  s3_interface_id = module.vpc.s3_interface_id
-  bucket_name     = var.bucket_name
-  env             = var.env_name
-}
-
-module "secrets" {
-  source = "../../modules/secrets"
-  env    = var.env_name
-}
-
-module "rds" {
-  source               = "../../modules/rds"
-  db_subnet_group_name = module.vpc.aws_db_subnet_group_name
-  rds_sg_id            = module.vpc.rds_sg_id
-  env                  = var.env_name
-  db_password          = module.secrets.db_password
-  kms_key_arn          = module.secrets.kms_key_arn
-}
-
-module "ecr" {
-  source           = "../../modules/ecr"
-  repository_names = var.repository_names
-  environment      = var.env_name
-  trusted_accounts = var.trusted_accounts
-
-
-}
-
-module "lambda" {
-  source             = "../../modules/lambda"
+  source             = "../../modules/vpc"
+  vpc_cidr           = var.vpc_cidr
+  dsv_on_prem_cidr   = var.dsv_on_prem_cidr
   env                = var.env_name
-  s3_bucket_arn      = module.s3.bucket_arn
-  private_subnet_ids = module.vpc.subnet_ids
-  lambda_sg_id       = module.vpc.lambda_sg_id
-  s3_bucket_name     = module.s3.bucket_name
-  rds_address        = module.rds.rds_address
-  lambda_repo_url    = module.ecr.repository_urls["lambda-api-1"]
-  db_secret_arn      = module.secrets.secret_arn
-  kms_key_arn        = module.secrets.kms_key_arn
+  aws_region         = var.region
+  enable_flow_log    = var.enable_flow_log
+  log_retention_days = var.log_retention
 }
 
-# Deploy API Gateway AFTER Lambda (uses Lambda outputs)
-module "api_gateway" {
-  source               = "../../modules/api-gateway"
-  env                  = var.env_name
-  lambda_function_arn  = module.lambda.lambda_function_arn  # ← From Lambda
-  lambda_function_name = module.lambda.lambda_function_name # ← From Lambda
-  allowed_origins      = ["*"]
-}
+# Comment out all code below
+
+#module "s3" {
+#  source          = "../../modules/s3"
+#  s3_gateway_id   = module.vpc.s3_gateway_id
+#  s3_interface_id = module.vpc.s3_interface_id
+#  bucket_name     = var.bucket_name
+#  env             = var.env_name
+#}
+
+#module "secrets" {
+#  source = "../../modules/secrets"
+#  env    = var.env_name
+#}
+
+#module "rds" {
+#  source               = "../../modules/rds"
+#  db_subnet_group_name = module.vpc.aws_db_subnet_group_name
+#  rds_sg_id            = module.vpc.rds_sg_id
+#  env                  = var.env_name
+#  db_password          = module.secrets.db_password
+#  kms_key_arn          = module.secrets.kms_key_arn
+#}
+
+#module "ecr" {
+#  source           = "../../modules/ecr"
+#  repository_names = var.repository_names
+#  environment      = var.env_name
+#  trusted_accounts = var.trusted_accounts
+
+
+#}
+
+#module "lambda" {
+#  source             = "../../modules/lambda"
+#  env                = var.env_name
+#  s3_bucket_arn      = module.s3.bucket_arn
+#  private_subnet_ids = module.vpc.subnet_ids
+#  lambda_sg_id       = module.vpc.lambda_sg_id
+#  s3_bucket_name     = module.s3.bucket_name
+#  rds_address        = module.rds.rds_address
+#  lambda_repo_url    = module.ecr.repository_urls["lambda-api-1"]
+#  db_secret_arn      = module.secrets.secret_arn
+#  kms_key_arn        = module.secrets.kms_key_arn
+#}
+
+## Deploy API Gateway AFTER Lambda (uses Lambda outputs)
+#module "api_gateway" {
+#  source               = "../../modules/api-gateway"
+#  env                  = var.env_name
+#  lambda_function_arn  = module.lambda.lambda_function_arn  # ← From Lambda
+#  lambda_function_name = module.lambda.lambda_function_name # ← From Lambda
+#  allowed_origins      = ["*"]
+#}
 
 
