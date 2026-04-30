@@ -9,7 +9,7 @@ resource "aws_iam_role" "vpc_flow_log" {
     Statement = [{
       Action    = "sts:AssumeRole"
       Effect    = "Allow"
-      Principal = { Service = "://amazonaws.com" }
+      Principal = { Service = "vpc-flow-logs.amazonaws.com" }
     }]
   })
 }
