@@ -21,7 +21,7 @@ resource "aws_vpc" "this" {
 }
 
 # -----------------------------------------------------------------------------
-# 2. Multi-AZ Private Subnets (For RDS, Lambda, and Endpoints)
+# 2. Multi-AZ Private Subnet configurations
 # -----------------------------------------------------------------------------
 resource "aws_subnet" "private_a" {
   vpc_id            = aws_vpc.this.id
@@ -53,10 +53,10 @@ resource "aws_route_table_association" "assoc_b" {
 }
 
 # -----------------------------------------------------------------------------
-# 3. VPC Endpoints for S3 (Combined Strategy)
+# 3. VPC Endpoints for s3 , kms , secretsmanager
 # -----------------------------------------------------------------------------
 
-# Use Case 2: Gateway Endpoint (Free, for Lambda/ECS)
+# Use Case 1: Gateway Endpoint (Free, for Lambda/ECS)
 resource "aws_vpc_endpoint" "s3_gateway" {
   vpc_id            = aws_vpc.this.id
   service_name      = "com.amazonaws.${var.aws_region}.s3"
@@ -64,7 +64,8 @@ resource "aws_vpc_endpoint" "s3_gateway" {
   route_table_ids   = [aws_route_table.private.id]
 }
 
-# Use Case 1: Interface Endpoint (For Plant via Direct Connect)
+/*
+# Use Case 2: Interface Endpoint (For Plant via Direct Connect)
 resource "aws_vpc_endpoint" "s3_interface" {
   vpc_id              = aws_vpc.this.id
   service_name        = "com.amazonaws.${var.aws_region}.s3"
@@ -73,11 +74,32 @@ resource "aws_vpc_endpoint" "s3_interface" {
   subnet_ids          = [aws_subnet.private_a.id, aws_subnet.private_b.id]
   private_dns_enabled = false # Must be false to coexist with Gateway Endpoint
 }
+*/
+
+resource "aws_vpc_endpoint" "secretsmanager" {
+  vpc_id              = aws_vpc.this.id
+  service_name        = "com.amazonaws.${var.aws_region}.secretsmanager"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = [aws_subnet.private_a.id, aws_subnet.private_b.id]
+  security_group_ids  = [aws_security_group.vpc_endpoints_sg.id]
+  private_dns_enabled = true
+}
+
+# KMS Interface Endpoint
+resource "aws_vpc_endpoint" "kms" {
+  vpc_id              = aws_vpc.this.id
+  service_name        = "com.amazonaws.${var.aws_region}.kms"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = [aws_subnet.private_a.id, aws_subnet.private_b.id]
+  security_group_ids  = [aws_security_group.vpc_endpoints_sg.id]
+  private_dns_enabled = true
+}
+
 
 # -----------------------------------------------------------------------------
-# 4. Security Groups (Least Privilege)
+# 4. Security Groups (Least Privilege) and SG Rules
 # -----------------------------------------------------------------------------
-
+/*
 # Interface Endpoint SG (Allows plant to hit S3 private IP)
 resource "aws_security_group" "s3_interface_sg" {
   name   = "s3-interface-sg-${var.env}"
@@ -89,31 +111,90 @@ resource "aws_security_group" "s3_interface_sg" {
     cidr_blocks = [var.dsv_on_prem_cidr]
   }
 }
-
-# Cloud API Lambda SG (The source of DB queries)
+*/
+# The Lambda Function SG
 resource "aws_security_group" "lambda_sg" {
-  name   = "lambda-sg-${var.env}"
-  vpc_id = aws_vpc.this.id
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  name        = "lambda-sg-${var.env}"
+  description = "Security group for API Lambda"
+  vpc_id      = aws_vpc.this.id
+
+  tags = { Name = "lambda-sg-${var.env}" }
 }
 
-# RDS SG (Locked down to only accept the Lambda)
+# The RDS Database SG
 resource "aws_security_group" "rds_sg" {
-  name   = "rds-sg-${var.env}"
-  vpc_id = aws_vpc.this.id
-  ingress {
-    from_port       = 3306 # Change to 5432 for Postgres
-    to_port         = 3306
-    protocol        = "tcp"
-    security_groups = [aws_security_group.lambda_sg.id] # SG Nesting
-    description     = "Access allowed only from the API Lambda"
-  }
+  name        = "rds-sg-${var.env}"
+  description = "Security group for RDS Database"
+  vpc_id      = aws_vpc.this.id
+
+  tags = { Name = "rds-sg-${var.env}" }
 }
+
+# The AWS Service Endpoints SG (KMS & Secrets)
+resource "aws_security_group" "vpc_endpoints_sg" {
+  name        = "vpc-endpoints-sg-${var.env}"
+  description = "Security group for VPC Interface Endpoints"
+  vpc_id      = aws_vpc.this.id
+
+  tags = { Name = "vpc-endpoints-sg-${var.env}" }
+}
+
+# -----------------------------------------------------------------------------
+# Rules for Lambda to RDS and Lamda to Endpoints
+# -----------------------------------------------------------------------------
+
+# --- LAMBDA -> RDS CONNECTION ---
+
+resource "aws_security_group_rule" "lambda_to_rds_egress" {
+  type                     = "egress"
+  from_port                = 3306 # Change to 5432 if using Postgres
+  to_port                  = 3306
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.lambda_sg.id
+  source_security_group_id = aws_security_group.rds_sg.id
+}
+
+resource "aws_security_group_rule" "rds_from_lambda_ingress" {
+  type                     = "ingress"
+  from_port                = 3306
+  to_port                  = 3306
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.rds_sg.id
+  source_security_group_id = aws_security_group.lambda_sg.id
+}
+
+# --- LAMBDA -> VPC ENDPOINTS (KMS/SECRETS) CONNECTION ---
+
+resource "aws_security_group_rule" "lambda_to_endpoints_egress" {
+  type                     = "egress"
+  from_port                = 443
+  to_port                  = 443
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.lambda_sg.id
+  source_security_group_id = aws_security_group.vpc_endpoints_sg.id
+}
+
+resource "aws_security_group_rule" "endpoints_from_lambda_ingress" {
+  type                     = "ingress"
+  from_port                = 443
+  to_port                  = 443
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.vpc_endpoints_sg.id
+  source_security_group_id = aws_security_group.lambda_sg.id
+}
+
+# --- GENERAL OUTBOUND (For CloudWatch Logs) ---
+# Lambda needs this to send its own application logs to CloudWatch
+resource "aws_security_group_rule" "lambda_logging_egress" {
+  type              = "egress"
+  from_port         = 443
+  to_port           = 443
+  protocol          = "tcp"
+  security_group_id = aws_security_group.lambda_sg.id
+  cidr_blocks       = ["0.0.0.0/0"]
+  description       = "Required for CloudWatch Logs if no endpoint exists"
+}
+
 
 # -----------------------------------------------------------------------------
 # 5. RDS Subnet Group (Required for Multi-AZ RDS)
@@ -124,7 +205,9 @@ resource "aws_db_subnet_group" "this" {
   tags       = { Name = "db-subnet-group" }
 }
 
-#Logging
+# -----------------------------------------------------------------------------
+# 6. Enable Flow Logging in Cloudwatch for debugging
+# -----------------------------------------------------------------------------
 # 1. Create the Log Group
 resource "aws_cloudwatch_log_group" "vpc_flow" {
   count             = var.enable_flow_log ? 1 : 0
@@ -138,5 +221,5 @@ resource "aws_flow_log" "main" {
   iam_role_arn    = aws_iam_role.vpc_flow_log[0].arn
   log_destination = aws_cloudwatch_log_group.vpc_flow[0].arn
   traffic_type    = "ALL"
-  vpc_id          = aws_vpc.this.id # Ensure this matches your VPC resource name
+  vpc_id          = aws_vpc.this.id
 }

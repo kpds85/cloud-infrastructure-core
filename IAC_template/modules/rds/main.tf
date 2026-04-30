@@ -29,7 +29,7 @@ resource "aws_db_instance" "this" {
   kms_key_id        = var.kms_key_arn # Encrypts the disk
 
 
-  # Networking - This is the key for your VPC setup
+  # Networking - This is the key for your VPC setup to use multi az and security groups
   db_subnet_group_name   = var.db_subnet_group_name
   vpc_security_group_ids = [var.rds_sg_id]
   skip_final_snapshot    = true
