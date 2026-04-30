@@ -46,7 +46,8 @@ provider "aws" {
   # ==========================================================
   # PHASE 2: CROSS-ACCOUNT "HOP"
   # Modify the execution role account ID in variable to official Dev/test/prod once account setup is ready.
-  # Gitlab will be assuming role from Tooling account just to hop to the below mentioned target_execution_role_arn role
+  # Once using GitLabRole in tooling account it logs in and Gitlabrole is trusted by FAIRIACTerraformExecutionRole living in dev/test/prod, 
+  # Thus Terraform code will be assuming execution role of dev/test/prod Account from Tooling account to create VPC,Secrets, RDS, S3, Lambda.
   # ==========================================================
   assume_role {
     role_arn     = var.target_execution_role_arn

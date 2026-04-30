@@ -18,7 +18,8 @@ region = "us-east-1"
 #dynamodb_table = "fair-dev-tf-lock-table"
 use_lockfile = true
 encrypt      = true
-# Gitlab will be assuming below execution role from Tooling account just to hop to the below mentioned role to read statefiles.
+# Once using GitLabRole in tooling account it logs in and Gitlabrole is trusted by FAIRIACTerraformExecutionRole living in dev/test/prod, 
+# Thus Terraform code will be assuming execution role of dev/test/prod Account from Tooling account to check terraform states
 assume_role = {
   role_arn = "arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole"
 }
