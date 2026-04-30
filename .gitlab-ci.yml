@@ -38,7 +38,6 @@ variables:
         echo "DEBUG: Successfully assumed role and set AWS credentials, value of AWS_ACCESS_KEY_ID is ${AWS_ACCESS_KEY_ID}"
       # Change directory to the environment folder
       cd IAC_template/environments/${CI_ENVIRONMENT_NAME}
-      aws sts assume-role --role-arn arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole --role-session-name terraform-session
       terraform init -input=false -backend-config=backend.tfvars
 
 # 2. GLOBAL FORMATTING
