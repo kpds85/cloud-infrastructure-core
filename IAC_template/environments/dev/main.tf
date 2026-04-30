@@ -45,12 +45,13 @@ provider "aws" {
   }
   # ==========================================================
   # PHASE 2: CROSS-ACCOUNT "HOP"
-  # Uncomment this block when your Tooling/Dev account setup is ready.
+  # Modify the execution role account ID in variable to official Dev/test/prod once account setup is ready.
+  # Gitlab will be assuming role from Tooling account just to hop to the below mentioned target_execution_role_arn role
   # ==========================================================
-  # assume_role {
-  #   role_arn     = var.target_execution_role_arn
-  #   session_name = "GitLab-${var.env}-Deployment"
-  # }
+  assume_role {
+    role_arn     = var.target_execution_role_arn
+    session_name = "GitLab-${var.env_name}-Deployment"
+  }
 }
 
 resource "aws_resourcegroups_group" "poc_group" {
