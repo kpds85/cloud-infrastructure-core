@@ -19,4 +19,4 @@ region = "us-east-1"
 use_lockfile = true
 encrypt      = true
 # Gitlab will be assuming below execution role from Tooling account just to hop to the below mentioned role to read statefiles.
-role_arn = "arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole"
+assume_role_arn = "arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole"
