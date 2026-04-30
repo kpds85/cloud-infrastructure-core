@@ -12,9 +12,9 @@
 #
 # -----------------------------------------------------------------------------
 
-bucket         = "fair-dev-tf-state-bucket"
-key            = "environments/dev/terraform.tfstate"
-region         = "us-east-1"
+bucket = "fair-dev-tf-state-bucket"
+key    = "environments/dev/terraform.tfstate"
+region = "us-east-1"
 #dynamodb_table = "fair-dev-tf-lock-table"
-use_lockfile   = true
-encrypt        = true
+use_lockfile = true
+encrypt      = true
