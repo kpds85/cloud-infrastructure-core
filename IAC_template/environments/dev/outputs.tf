@@ -27,8 +27,8 @@ output "vpc_summary" {
 output "storage_summary" {
   description = "Detailed summary of all storage resources created by the S3 and RDS Module"
   value = {
-    bucket_arn = module.s3.bucket_arn
-    bucket_id = module.s3.bucket_id
+    bucket_arn  = module.s3.bucket_arn
+    bucket_id   = module.s3.bucket_id
     bucket_name = module.s3.bucket_name
   }
 }
