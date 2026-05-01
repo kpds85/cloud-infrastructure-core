@@ -84,7 +84,7 @@ module "vpc" {
 }
 
 
-
+/*
 module "s3" {
   source        = "../../modules/s3"
   s3_gateway_id = module.vpc.s3_gateway_id
@@ -93,7 +93,7 @@ module "s3" {
   bucket_name = var.bucket_name
   env         = var.env_name
 }
-
+*/
 # Comment out all code below
 
 #module "secrets" {
