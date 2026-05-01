@@ -64,7 +64,6 @@ plan_dev:
   stage: plan
   environment: { name: dev }
   script: 
-    script:
     - "terraform state rm module.s3.aws_s3_bucket_policy.restrict_to_endpoints || true"
     - "terraform state rm module.s3.aws_s3_bucket_public_access_block.this || true"
     - "terraform plan -out=tfplan"
