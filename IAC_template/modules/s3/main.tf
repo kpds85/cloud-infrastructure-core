@@ -35,6 +35,10 @@ resource "aws_s3_bucket_policy" "restrict_to_endpoints" {
             # add var.s3_interface_id when we support plant direct uploads
             "aws:sourceVpce" = [var.s3_gateway_id]
           }
+          # if asking person is not the Terraform Role it will be denied. 
+          ArnNotLike = {
+            "aws:PrincipalArn" = ["arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole"]
+          }
         }
       },
       {
