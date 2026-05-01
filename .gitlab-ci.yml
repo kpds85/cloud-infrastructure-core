@@ -59,7 +59,11 @@ terraform_fmt:
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
-script: 
+plan_dev:
+  extends: [.terraform_auth, .dev_plan_rules]
+  stage: plan
+  environment: { name: dev }
+  script: 
     # 1. Manually force Terraform to forget the locked resources
     - "terraform state rm module.s3.aws_s3_bucket_policy.restrict_to_endpoints || true"
     - "terraform state rm module.s3.aws_s3_bucket_public_access_block.this || true"
@@ -67,6 +71,8 @@ script:
     
     # 2. Generate a plan to DESTROY the remaining healthy resources (VPC, SGs, etc.)
     - "terraform plan -destroy -out=tfplan"
+  artifacts:
+    paths: [ "IAC_template/environments/dev/tfplan" ] # Path relative to project root
 
 apply_dev:
   extends: [.terraform_auth, .dev_apply_rules]
