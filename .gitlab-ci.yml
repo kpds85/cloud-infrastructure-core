@@ -64,7 +64,9 @@ plan_dev:
   stage: plan
   environment: { name: dev }
   script: 
-    - "aws s3api delete-bucket-policy --bucket plant-uploads-dev || true" # "|| true" prevents failure if policy is already gone
+    script:
+    - "terraform state rm module.s3.aws_s3_bucket_policy.restrict_to_endpoints || true"
+    - "terraform state rm module.s3.aws_s3_bucket_public_access_block.this || true"
     - "terraform plan -out=tfplan"
   artifacts:
     paths: [ "IAC_template/environments/dev/tfplan" ] # Path relative to project root
