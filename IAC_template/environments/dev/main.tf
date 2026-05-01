@@ -92,43 +92,53 @@ module "s3" {
   env         = var.env_name
 }
 
+
+
+module "secrets" {
+  source              = "../../modules/secrets"
+  env                 = var.env_name
+  db_address          = module.rds.rds_address
+  lambda_function_arn = module.lambda.lambda_function_arn
+}
+
+module "rds" {
+  source               = "../../modules/rds"
+  db_subnet_group_name = module.vpc.aws_db_subnet_group_name
+  rds_sg_id            = module.vpc.rds_sg_id
+  env                  = var.env_name
+  db_password          = module.secrets.db_password
+  kms_key_arn          = module.secrets.kms_key_arn
+}
+
 # Comment out all code below
 
-#module "secrets" {
-#  source = "../../modules/secrets"
-#  env    = var.env_name
-#}
+module "ecr" {
+  source           = "../../modules/ecr"
+  repository_names = var.repository_names
+  environment      = var.env_name
+  trusted_accounts = var.trusted_accounts
+}
 
-#module "rds" {
-#  source               = "../../modules/rds"
-#  db_subnet_group_name = module.vpc.aws_db_subnet_group_name
-#  rds_sg_id            = module.vpc.rds_sg_id
-#  env                  = var.env_name
-#  db_password          = module.secrets.db_password
-#  kms_key_arn          = module.secrets.kms_key_arn
-#}
+module "lambda" {
+  source = "../../modules/lambda"
+  env    = var.env_name
 
-#module "ecr" {
-#  source           = "../../modules/ecr"
-#  repository_names = var.repository_names
-#  environment      = var.env_name
-#  trusted_accounts = var.trusted_accounts
+  # Network - Essential for connecting to RDS and S3 Gateway
+  private_subnet_ids = module.vpc.subnet_ids
+  lambda_sg_id       = module.vpc.lambda_sg_id
 
+  # Storage access
+  s3_bucket_arn  = module.s3.bucket_arn
+  s3_bucket_name = module.s3.bucket_name
 
-#}
+  # Security & Database (Approach B)
+  # Pass the ARNs so the Lambda IAM Role can be granted access
+  db_secret_arn = module.secrets.secret_arn
+  kms_key_arn   = module.secrets.kms_key_arn
 
-#module "lambda" {
-#  source             = "../../modules/lambda"
-#  env                = var.env_name
-#  s3_bucket_arn      = module.s3.bucket_arn
-#  private_subnet_ids = module.vpc.subnet_ids
-#  lambda_sg_id       = module.vpc.lambda_sg_id
-#  s3_bucket_name     = module.s3.bucket_name
-#  rds_address        = module.rds.rds_address
-#  lambda_repo_url    = module.ecr.repository_urls["lambda-api-1"]
-#  db_secret_arn      = module.secrets.secret_arn
-#  kms_key_arn        = module.secrets.kms_key_arn
-#}
+  # Image Source
+  lambda_repo_url = module.ecr.repository_urls["lambda-api-1"]
+}
 
 ## Deploy API Gateway AFTER Lambda (uses Lambda outputs)
 #module "api_gateway" {

@@ -31,11 +31,6 @@ resource "aws_lambda_function" "this" {
   handler       = "app.handler"
   package_type  = "Image"
 
-  # Below code to be deleted
-  # Uses the ZIP created by the archive_file data block, PRODUCTION 
-  # CHANGE: Point to your ECR Image URI instead of 'filename' later like  
-  # filename         = data.archive_file.lambda_zip.output_path
-  # source_code_hash = data.archive_file.lambda_zip.output_base64sha256
 
   image_uri = "${var.lambda_repo_url}:latest"
 
@@ -47,8 +42,7 @@ resource "aws_lambda_function" "this" {
   # These variables are injected into your Python 'os.environ'
   environment {
     variables = {
-      DB_HOST = var.rds_address
-      BUCKET  = var.s3_bucket_name
+      BUCKET = var.s3_bucket_name
     }
   }
 }
