@@ -83,8 +83,6 @@ module "vpc" {
   log_retention_days = var.log_retention
 }
 
-
-
 module "s3" {
   source        = "../../modules/s3"
   s3_gateway_id = module.vpc.s3_gateway_id

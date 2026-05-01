@@ -64,13 +64,8 @@ plan_dev:
   stage: plan
   environment: { name: dev }
   script: 
-    # 1. Manually force Terraform to forget the locked resources
-    - "terraform state rm module.s3.aws_s3_bucket_policy.restrict_to_endpoints || true"
-    - "terraform state rm module.s3.aws_s3_bucket_public_access_block.this || true"
-    - "terraform state rm module.s3.aws_s3_bucket.this || true"
-    
     # 2. Generate a plan to DESTROY the remaining healthy resources (VPC, SGs, etc.)
-    - "terraform plan -destroy -out=tfplan"
+    - "terraform plan -out=tfplan"
   artifacts:
     paths: [ "IAC_template/environments/dev/tfplan" ] # Path relative to project root
 
