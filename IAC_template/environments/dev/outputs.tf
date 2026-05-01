@@ -23,3 +23,12 @@ output "vpc_summary" {
     cloudwatch_log_arn = module.vpc.cloudwatch_log
   }
 }
+
+output "storage_summary" {
+  description = "Detailed summary of all storage resources created by the S3 and RDS Module"
+  value = {
+    bucket_arn = module.s3.bucket_arn
+    bucket_id = module.s3.bucket_id
+    bucket_name = module.s3.bucket_name
+  }
+}

@@ -1,10 +1,6 @@
 # -----------------------------------------------------------------------------
 # S3 Module
 # -----------------------------------------------------------------------------
-# Purpose:
-#   - Provide secure storage for plant image uploads and AI model artifacts.
-#   - Define endpoints only policy to access the S3.
-
 
 resource "aws_s3_bucket" "this" {
   bucket = "${var.bucket_name}-${var.env}"
@@ -18,7 +14,7 @@ resource "aws_s3_bucket_public_access_block" "this" {
   restrict_public_buckets = true
 }
 
-# The "Lock" Policy, access only via end points
+# Restrict access ONLY to the Gateway Endpoint
 resource "aws_s3_bucket_policy" "restrict_to_endpoints" {
   bucket = aws_s3_bucket.this.id
 
@@ -26,7 +22,23 @@ resource "aws_s3_bucket_policy" "restrict_to_endpoints" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid       = "AccessFromSpecificEndpointsOnly"
+        Sid       = "DenyAccessExceptViaVPCE"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource = [
+          aws_s3_bucket.this.arn,
+          "${aws_s3_bucket.this.arn}/*"
+        ]
+        Condition = {
+          StringNotEquals = {
+            # add var.s3_interface_id when we support plant direct uploads
+            "aws:sourceVpce" = [var.s3_gateway_id]
+          }
+        }
+      },
+      {
+        Sid       = "AllowVPCInternalAccess"
         Effect    = "Allow"
         Principal = "*"
         Action    = "s3:*"
@@ -36,11 +48,8 @@ resource "aws_s3_bucket_policy" "restrict_to_endpoints" {
         ]
         Condition = {
           StringEquals = {
-            # Allows both the Free Gateway (Lambda) and the Private Interface (Plant)
-            "aws:sourceVpce" = [
-              var.s3_gateway_id,
-              var.s3_interface_id
-            ]
+            # add var.s3_interface_id when we support plant direct uploads
+            "aws:sourceVpce" = [var.s3_gateway_id]
           }
         }
       }

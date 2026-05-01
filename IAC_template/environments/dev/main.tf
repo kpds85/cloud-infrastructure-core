@@ -83,15 +83,18 @@ module "vpc" {
   log_retention_days = var.log_retention
 }
 
-# Comment out all code below
 
-#module "s3" {
-#  source          = "../../modules/s3"
-#  s3_gateway_id   = module.vpc.s3_gateway_id
-#  s3_interface_id = module.vpc.s3_interface_id
-#  bucket_name     = var.bucket_name
-#  env             = var.env_name
-#}
+
+module "s3" {
+  source        = "../../modules/s3"
+  s3_gateway_id = module.vpc.s3_gateway_id
+  # uncomment s3_interface_id when we support plant direct uploads
+  # s3_interface_id = module.vpc.s3_interface_id
+  bucket_name = var.bucket_name
+  env         = var.env_name
+}
+
+# Comment out all code below
 
 #module "secrets" {
 #  source = "../../modules/secrets"

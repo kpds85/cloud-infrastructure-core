@@ -65,7 +65,7 @@ resource "aws_vpc_endpoint" "s3_gateway" {
 }
 
 /*
-# Use Case 2: Interface Endpoint (For Plant via Direct Connect)
+# Use Case 2: Interface Endpoint (For Plant via Direct Connect), uncomment when we are ready
 resource "aws_vpc_endpoint" "s3_interface" {
   vpc_id              = aws_vpc.this.id
   service_name        = "com.amazonaws.${var.aws_region}.s3"
