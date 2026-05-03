@@ -31,8 +31,11 @@ resource "aws_lambda_function" "this" {
   handler       = "app.handler"
   package_type  = "Image"
 
-
   image_uri = "${var.lambda_repo_url}:latest"
+  
+  lifecycle {
+    ignore_changes = [image_uri] # This is the "magic" line
+  }
 
   vpc_config {
     subnet_ids         = var.private_subnet_ids
