@@ -20,9 +20,9 @@ resource "aws_db_instance" "this" {
   identifier        = "plant-db-${var.env}"
   engine            = "mysql"
   engine_version    = "8.0.35"
-  instance_class    = "db.t2.micro"
+  instance_class    = "db.t3.micro"
   allocated_storage = 20 # Minimum for general purpose SSD
-  storage_type      = "gp2"
+  storage_type      = "gp3"
 
   db_name  = "plantdata"
   username = "admin"
