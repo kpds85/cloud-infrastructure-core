@@ -18,7 +18,7 @@ resource "aws_kms_key" "rds_key" {
         Principal = {
           AWS = [
             "arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole", # You (or your deployer)
-            var.lambda_function_arn                                         # The Lambda
+            var.lambda_iamrole_arn                                          # The Lambda
           ]
         }
         Action = [

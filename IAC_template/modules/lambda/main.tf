@@ -17,13 +17,6 @@
 
 
 
-# This automatically zips your index.py every time you run terraform plan/apply
-data "archive_file" "lambda_zip" {
-  type        = "zip"
-  source_file = "${path.module}/index.py"
-  output_path = "${path.module}/lambda_function.zip"
-}
-
 # 4. The Lambda Function
 resource "aws_lambda_function" "this" {
   function_name = "api-handler-${var.env}"

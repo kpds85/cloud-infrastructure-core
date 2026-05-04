@@ -95,10 +95,10 @@ module "s3" {
 
 
 module "secrets" {
-  source              = "../../modules/secrets"
-  env                 = var.env_name
-  db_address          = module.rds.rds_address
-  lambda_function_arn = module.lambda.lambda_function_arn
+  source             = "../../modules/secrets"
+  env                = var.env_name
+  db_address         = module.rds.rds_address
+  lambda_iamrole_arn = module.lambda.lambda_iamrole_arn
 }
 
 module "rds" {
