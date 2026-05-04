@@ -21,7 +21,6 @@
 resource "aws_lambda_function" "this" {
   function_name = "api-handler-${var.env}"
   role          = aws_iam_role.this.arn
-  handler       = "app.handler"
   package_type  = "Image"
 
   image_uri = "${var.lambda_repo_url}:658f4785"
