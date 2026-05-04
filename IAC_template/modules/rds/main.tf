@@ -19,7 +19,7 @@ resource "aws_db_instance" "this" {
   # --- Core Configuration ---
   identifier        = "plant-db-${var.env}"
   engine            = "mysql"
-  engine_version    = "8.0.35"
+  engine_version    = "8.0.44"
   instance_class    = "db.t3.micro"
   allocated_storage = 20 # Minimum for general purpose SSD
   storage_type      = "gp3"
