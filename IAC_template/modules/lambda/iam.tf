@@ -26,11 +26,6 @@ resource "aws_iam_role_policy_attachment" "vpc" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
 
-# 4. ECR Pull (Required to download your Docker image)
-resource "aws_iam_role_policy_attachment" "ecr" {
-  role       = aws_iam_role.this.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaECRImageRetrievalPolicy"
-}
 
 # 5. Custom Policy for S3 Access
 resource "aws_iam_role_policy" "s3_access" {
