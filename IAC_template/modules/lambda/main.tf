@@ -31,7 +31,7 @@ resource "aws_lambda_function" "this" {
   handler       = "app.handler"
   package_type  = "Image"
 
-  image_uri = "${var.lambda_repo_url}:latest"
+  image_uri = "${var.lambda_repo_url}:658f4785"
 
   lifecycle {
     ignore_changes = [image_uri] # This is the "magic" line
