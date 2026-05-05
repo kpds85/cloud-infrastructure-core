@@ -77,17 +77,28 @@ apply_dev:
   when: manual
   needs: ["plan_dev"]
 
-destroy_dev:
-  extends: [.terraform_auth]  # <--- CRITICAL: Adds AWS login logic
+# 1. See what will be deleted
+plan_destroy_dev:
+  extends: [.terraform_auth]
+  stage: destroy
+  environment: { name: dev }
+  script:
+    - "terraform plan -destroy -out=destroy.tfplan"
+  artifacts:
+    paths: [ "IAC_template/environments/dev/destroy.tfplan" ]
+  when: manual
+
+# 2. Execute the deletion using the plan from step 1
+apply_destroy_dev:
+  extends: [.terraform_auth]
   stage: destroy
   environment:
     name: dev
     action: stop
   script:
-    - terraform destroy -auto-approve
+    - "terraform apply -auto-approve destroy.tfplan"
   when: manual
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"' # Match your dev branch logic
+  needs: ["plan_destroy_dev"]
 
 # 4. TEST & PROD ENVIRONMENTS
 .tag_rules:
