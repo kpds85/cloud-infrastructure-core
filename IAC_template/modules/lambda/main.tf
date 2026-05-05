@@ -25,10 +25,6 @@ resource "aws_lambda_function" "this" {
 
   image_uri = "${var.lambda_repo_url}:a6e8fc13"
 
-  lifecycle {
-    ignore_changes = [image_uri] # This is the "magic" line
-  }
-
   vpc_config {
     subnet_ids         = var.private_subnet_ids
     security_group_ids = [var.lambda_sg_id]
