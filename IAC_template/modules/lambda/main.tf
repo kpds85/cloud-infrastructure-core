@@ -37,7 +37,9 @@ resource "aws_lambda_function" "this" {
   # These variables are injected into your Python 'os.environ'
   environment {
     variables = {
-      BUCKET = var.s3_bucket_name
+      BUCKET     = var.s3_bucket_name
+      AWS_REGION = var.env
+      
     }
   }
 }
