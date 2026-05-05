@@ -39,7 +39,7 @@ resource "aws_lambda_function" "this" {
     variables = {
       BUCKET     = var.s3_bucket_name
       AWS_REGION = var.env
-      
+
     }
   }
 }
