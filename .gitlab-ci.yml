@@ -78,17 +78,16 @@ apply_dev:
   needs: ["plan_dev"]
 
 destroy_dev:
+  extends: [.terraform_auth]  # <--- CRITICAL: Adds AWS login logic
   stage: destroy
-  script:
-    - cd dev/
-    - terraform init
-    - terraform destroy -auto-approve
-  when: manual
   environment:
     name: dev
-    action: stop # Tells GitLab this job tears down the dev environment
+    action: stop
+  script:
+    - terraform destroy -auto-approve
+  when: manual
   rules:
-    - if: $CI_COMMIT_TAG == null # Only show this for branch builds, not for release tags
+    - if: '$CI_COMMIT_BRANCH == "develop"' # Match your dev branch logic
 
 # 4. TEST & PROD ENVIRONMENTS
 .tag_rules:
