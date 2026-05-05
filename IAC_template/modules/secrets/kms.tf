@@ -23,7 +23,8 @@ resource "aws_kms_key" "rds_key" {
         }
         Action = [
           "kms:Decrypt",
-          "kms:DescribeKey"
+          "kms:DescribeKey",
+          "kms:CreateGrant"
         ]
         Resource = "*"
       }
