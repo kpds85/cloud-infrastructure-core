@@ -25,6 +25,10 @@ resource "aws_lambda_function" "this" {
 
   image_uri = "${var.lambda_repo_url}:a6e8fc13"
 
+  image_config {
+    command = ["app.handler"] # Format: "filename.function_name"
+  }
+
   vpc_config {
     subnet_ids         = var.private_subnet_ids
     security_group_ids = [var.lambda_sg_id]
