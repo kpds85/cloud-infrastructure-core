@@ -41,6 +41,7 @@ resource "aws_lambda_function" "this" {
       DB_HOST        = var.rds_address    # From RDS Module
       S3_BUCKET_NAME = var.s3_bucket_name # From Storage Module
       AWS_REGION     = "us-east-1"
+      DB_NAME        = "plantdata"
     }
   }
 }
