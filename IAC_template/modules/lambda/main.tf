@@ -23,10 +23,10 @@ resource "aws_lambda_function" "this" {
   role          = aws_iam_role.this.arn
   package_type  = "Image"
 
-  image_uri = "${var.lambda_repo_url}:a6e8fc13"
+  image_uri = "${var.lambda_repo_url}:latest"
 
-  image_config {
-    command = ["app.handler"] # Format: "filename.function_name"
+  lifecycle {
+    ignore_changes = [image_uri] # This is the "magic" line
   }
 
   vpc_config {
@@ -37,9 +37,10 @@ resource "aws_lambda_function" "this" {
   # These variables are injected into your Python 'os.environ'
   environment {
     variables = {
-      BUCKET     = var.s3_bucket_name
-      AWS_REGION = var.env
-
+      SECRET_ARN     = module.secrets.secret_arn         # From Secrets Module
+      DB_HOST        = module.rds.rds_address    # From RDS Module
+      S3_BUCKET_NAME = module.s3.bucket_name        # From Storage Module
+      AWS_REGION     = "us-east-1"
     }
   }
 }
