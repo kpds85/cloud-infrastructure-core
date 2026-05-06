@@ -37,9 +37,9 @@ resource "aws_lambda_function" "this" {
   # These variables are injected into your Python 'os.environ'
   environment {
     variables = {
-      SECRET_ARN     = var.secret_arn # From Secrets Module
+      SECRET_ARN     = var.secret_arn     # From Secrets Module
       DB_HOST        = var.rds_address    # From RDS Module
-      S3_BUCKET_NAME = var.s3_bucket_name    # From Storage Module
+      S3_BUCKET_NAME = var.s3_bucket_name # From Storage Module
       AWS_REGION     = "us-east-1"
     }
   }

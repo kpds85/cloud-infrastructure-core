@@ -133,9 +133,9 @@ module "lambda" {
 
   # Security & Database (Approach B)
   # Pass the ARNs so the Lambda IAM Role can be granted access
-  secret_arn = module.secrets.secret_arn
-  kms_key_arn   = module.secrets.kms_key_arn
-  rds_address   = module.rds.rds_address
+  secret_arn  = module.secrets.secret_arn
+  kms_key_arn = module.secrets.kms_key_arn
+  rds_address = module.rds.rds_address
 
   # Image Source
   lambda_repo_url = module.ecr.repository_urls["lambda-api-1"]
