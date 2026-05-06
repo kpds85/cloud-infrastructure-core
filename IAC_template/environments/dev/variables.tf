@@ -21,6 +21,7 @@ variable "enable_flow_log" {
   type        = bool
   default     = false
 }
+variable "secret_arn" {}
+variable "rds_address" {}
 variable "target_execution_role_arn" {}
-
 

@@ -6,6 +6,7 @@ variable "private_subnet_ids" { type = list(string) }
 variable "lambda_sg_id" { type = string }
 variable "s3_bucket_name" { type = string }
 variable "lambda_repo_url" { type = string }
-variable "db_secret_arn" {}
 variable "kms_key_arn" {}
+variable "secret_arn" { type = string }
+variable "rds_address" {}
 

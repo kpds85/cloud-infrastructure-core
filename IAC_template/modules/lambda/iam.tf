@@ -57,7 +57,7 @@ resource "aws_iam_role_policy" "lambda_secret_kms_access" {
       {
         Effect   = "Allow"
         Action   = "secretsmanager:GetSecretValue"
-        Resource = var.db_secret_arn
+        Resource = var.secret_arn
       },
       {
         Effect   = "Allow"
