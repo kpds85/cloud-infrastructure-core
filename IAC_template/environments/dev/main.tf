@@ -142,12 +142,12 @@ module "lambda" {
 }
 
 ## Deploy API Gateway AFTER Lambda (uses Lambda outputs)
-#module "api_gateway" {
-#  source               = "../../modules/api-gateway"
-#  env                  = var.env_name
-#  lambda_function_arn  = module.lambda.lambda_function_arn  # ← From Lambda
-#  lambda_function_name = module.lambda.lambda_function_name # ← From Lambda
-#  allowed_origins      = ["*"]
-#}
+module "api_gateway" {
+  source               = "../../modules/api-gateway"
+  env                  = var.env_name
+  lambda_function_arn  = module.lambda.lambda_function_arn  # ← From Lambda
+  lambda_function_name = module.lambda.lambda_function_name # ← From Lambda
+  allowed_origins      = ["*"]
+}
 
 

@@ -20,6 +20,7 @@ output "deployment_summary" {
       lambda_arn  = module.lambda.lambda_function_arn
       # Tells the dev exactly what function to trigger for testing
       test_command = "aws lambda invoke --function-name ${module.lambda.lambda_function_name} out.json"
+      api_endpoint = module.api_gateway.api_endpoint
     }
     networking = {
       vpc_id        = module.vpc.vpc_id

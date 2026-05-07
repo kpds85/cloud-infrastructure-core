@@ -32,19 +32,18 @@ resource "aws_apigatewayv2_api" "this" {
 }
 
 # 2. Create a default integration for Lambda
-resource "aws_apigatewayv2_integration" "lambda" {
-  api_id             = aws_apigatewayv2_api.this.id
-  integration_type   = "AWS_PROXY"
-  integration_uri    = var.lambda_function_arn
-  integration_method = "POST"
+resource "aws_apigatewayv2_integration" "this" {
+  api_id           = aws_apigatewayv2_api.this.id
+  integration_type = "AWS_PROXY"
+  integration_uri  = var.lambda_function_arn
 
 }
 
 # 3. Create a default route
 resource "aws_apigatewayv2_route" "default" {
   api_id    = aws_apigatewayv2_api.this.id
-  route_key = "$default"
-  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+  route_key = "ANY /{proxy+}"
+  target    = "integrations/${aws_apigatewayv2_integration.this.id}"
 }
 
 # 4. Create a stage for deployment
