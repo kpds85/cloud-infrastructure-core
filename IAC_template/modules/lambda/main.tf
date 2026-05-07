@@ -46,3 +46,4 @@ resource "aws_lambda_function" "this" {
   }
 }
 
+# Missing Logging , Cold Start Provisioning (warm lambdas) 
