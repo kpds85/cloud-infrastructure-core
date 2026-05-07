@@ -44,7 +44,7 @@ resource "aws_ecr_lifecycle_policy" "cleanup" {
 resource "aws_ecr_repository_policy" "dev_cross_account_access" {
   # This tells Terraform: 
   # If env is dev, loop through the repos. If not, the map is empty {} and nothing is created.
-  for_each = var.environment == "dev" ? aws_ecr_repository.this : {}
+  for_each = var.environment == "tobe_filled_when_test_prod_account_is_ready" ? aws_ecr_repository.this : {}
 
   repository = each.value.name
 

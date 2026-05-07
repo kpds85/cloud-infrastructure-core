@@ -9,3 +9,8 @@ output "lambda_function_name" {
   description = "The name of the Lambda function"
 }
 
+output "lambda_iamrole_arn" {
+  value       = aws_iam_role.this.arn
+  description = "The IAM ROle ARN of the Lambda function"
+}
+

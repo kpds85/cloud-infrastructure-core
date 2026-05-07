@@ -45,12 +45,14 @@ provider "aws" {
   }
   # ==========================================================
   # PHASE 2: CROSS-ACCOUNT "HOP"
-  # Uncomment this block when your Tooling/Dev account setup is ready.
+  # Modify the execution role account ID in variable to official Dev/test/prod once account setup is ready.
+  # Once using GitLabRole in tooling account it logs in and Gitlabrole is trusted by FAIRIACTerraformExecutionRole living in dev/test/prod, 
+  # Thus Terraform code will be assuming execution role of dev/test/prod Account from Tooling account to create VPC,Secrets, RDS, S3, Lambda.
   # ==========================================================
-  # assume_role {
-  #   role_arn     = var.target_execution_role_arn
-  #   session_name = "GitLab-${var.env}-Deployment"
-  # }
+  assume_role {
+    role_arn     = var.target_execution_role_arn
+    session_name = "GitLab-${var.env_name}-Deployment"
+  }
 }
 
 resource "aws_resourcegroups_group" "poc_group" {
@@ -72,24 +74,31 @@ JSON
 }
 
 module "vpc" {
-  source           = "../../modules/vpc"
-  vpc_cidr         = var.vpc_cidr
-  dsv_on_prem_cidr = var.dsv_on_prem_cidr
-  env              = var.env_name
-  aws_region       = var.region
+  source             = "../../modules/vpc"
+  vpc_cidr           = var.vpc_cidr
+  dsv_on_prem_cidr   = var.dsv_on_prem_cidr
+  env                = var.env_name
+  aws_region         = var.region
+  enable_flow_log    = var.enable_flow_log
+  log_retention_days = var.log_retention
 }
 
 module "s3" {
-  source          = "../../modules/s3"
-  s3_gateway_id   = module.vpc.s3_gateway_id
-  s3_interface_id = module.vpc.s3_interface_id
-  bucket_name     = var.bucket_name
-  env             = var.env_name
+  source        = "../../modules/s3"
+  s3_gateway_id = module.vpc.s3_gateway_id
+  # uncomment s3_interface_id when we support plant direct uploads
+  # s3_interface_id = module.vpc.s3_interface_id
+  bucket_name = var.bucket_name
+  env         = var.env_name
 }
 
+
+
 module "secrets" {
-  source = "../../modules/secrets"
-  env    = var.env_name
+  source             = "../../modules/secrets"
+  env                = var.env_name
+  db_address         = module.rds.rds_address
+  lambda_iamrole_arn = module.lambda.lambda_iamrole_arn
 }
 
 module "rds" {
@@ -101,29 +110,38 @@ module "rds" {
   kms_key_arn          = module.secrets.kms_key_arn
 }
 
+# Comment out all code below
+
 module "ecr" {
   source           = "../../modules/ecr"
   repository_names = var.repository_names
   environment      = var.env_name
   trusted_accounts = var.trusted_accounts
-
-
 }
 
 module "lambda" {
-  source             = "../../modules/lambda"
-  env                = var.env_name
-  s3_bucket_arn      = module.s3.bucket_arn
+  source = "../../modules/lambda"
+  env    = var.env_name
+
+  # Network - Essential for connecting to RDS and S3 Gateway
   private_subnet_ids = module.vpc.subnet_ids
   lambda_sg_id       = module.vpc.lambda_sg_id
-  s3_bucket_name     = module.s3.bucket_name
-  rds_address        = module.rds.rds_address
-  lambda_repo_url    = module.ecr.repository_urls["lambda-api-1"]
-  db_secret_arn      = module.secrets.secret_arn
-  kms_key_arn        = module.secrets.kms_key_arn
+
+  # Storage access
+  s3_bucket_arn  = module.s3.bucket_arn
+  s3_bucket_name = module.s3.bucket_name
+
+  # Security & Database (Approach B)
+  # Pass the ARNs so the Lambda IAM Role can be granted access
+  secret_arn  = module.secrets.secret_arn
+  kms_key_arn = module.secrets.kms_key_arn
+  rds_address = module.rds.rds_address
+
+  # Image Source
+  lambda_repo_url = module.ecr.repository_urls["lambda-api-1"]
 }
 
-# Deploy API Gateway AFTER Lambda (uses Lambda outputs)
+## Deploy API Gateway AFTER Lambda (uses Lambda outputs)
 module "api_gateway" {
   source               = "../../modules/api-gateway"
   env                  = var.env_name

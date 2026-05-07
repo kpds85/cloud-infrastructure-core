@@ -24,12 +24,19 @@ resource "random_password" "db_password" {
 
 # 2. Create the Secret "Container"
 resource "aws_secretsmanager_secret" "db_secret" {
-  name       = "rds-db-password-${var.env}"
+  name       = "rds-db-password-${var.env}-v1"
   kms_key_id = aws_kms_key.rds_key.arn # Link to your KMS key
 }
 
 # 3. Store the random password inside the container
 resource "aws_secretsmanager_secret_version" "db_password_val" {
-  secret_id     = aws_secretsmanager_secret.db_secret.id
-  secret_string = random_password.db_password.result
+  secret_id = aws_secretsmanager_secret.db_secret.id
+  # Store as JSON so your Lambda can easily parse it
+  secret_string = jsonencode({
+    username = "admin"
+    password = random_password.db_password.result
+    host     = var.db_address # Passed from RDS module
+    port     = 3306
+    db_name  = "plantdata"
+  })
 }
