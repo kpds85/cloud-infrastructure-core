@@ -17,27 +17,17 @@
 
 
 
-# This automatically zips your index.py every time you run terraform plan/apply
-data "archive_file" "lambda_zip" {
-  type        = "zip"
-  source_file = "${path.module}/index.py"
-  output_path = "${path.module}/lambda_function.zip"
-}
-
 # 4. The Lambda Function
 resource "aws_lambda_function" "this" {
   function_name = "api-handler-${var.env}"
   role          = aws_iam_role.this.arn
-  handler       = "app.handler"
   package_type  = "Image"
 
-  # Below code to be deleted
-  # Uses the ZIP created by the archive_file data block, PRODUCTION 
-  # CHANGE: Point to your ECR Image URI instead of 'filename' later like  
-  # filename         = data.archive_file.lambda_zip.output_path
-  # source_code_hash = data.archive_file.lambda_zip.output_base64sha256
-
   image_uri = "${var.lambda_repo_url}:latest"
+
+  lifecycle {
+    ignore_changes = [image_uri] # This is the "magic" line
+  }
 
   vpc_config {
     subnet_ids         = var.private_subnet_ids
@@ -47,9 +37,13 @@ resource "aws_lambda_function" "this" {
   # These variables are injected into your Python 'os.environ'
   environment {
     variables = {
-      DB_HOST = var.rds_address
-      BUCKET  = var.s3_bucket_name
+      SECRET_ARN      = var.secret_arn     # From Secrets Module
+      DB_HOST         = var.rds_address    # From RDS Module
+      S3_BUCKET_NAME  = var.s3_bucket_name # From Storage Module
+      FAIR_AWS_REGION = "us-east-1"
+      DB_NAME         = "plantdata"
     }
   }
 }
 
+# Missing Logging , Cold Start Provisioning (warm lambdas) 

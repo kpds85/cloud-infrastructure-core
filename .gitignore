@@ -2,3 +2,4 @@
 *.tfstate*
 tfplan
 IAC_template/environments/dev/.terraform.lock.hcl
+IAC_template/out.json
