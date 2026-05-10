@@ -138,7 +138,8 @@ module "lambda" {
   rds_address = module.rds.rds_address
 
   # Image Source
-  lambda_repo_url = module.ecr.repository_urls["lambda-api-1"]
+  lambda_repo_url         = module.ecr.repository_urls["lambda-api-1"]
+  lambda_service_versions = var.lambda_service_versions
 }
 
 ## Deploy API Gateway AFTER Lambda (uses Lambda outputs)

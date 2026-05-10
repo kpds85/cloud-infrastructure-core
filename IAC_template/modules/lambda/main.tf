@@ -4,7 +4,7 @@ resource "aws_lambda_function" "this" {
   role          = aws_iam_role.this.arn
   package_type  = "Image"
 
-  image_uri = "${var.lambda_repo_url}:latest"
+  image_uri = "${var.lambda_repo_url}:${var.lambda_service_versions["lambda-api-1"]}"
 
   lifecycle {
     ignore_changes = [image_uri]
