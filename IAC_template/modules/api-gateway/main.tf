@@ -1,24 +1,3 @@
-# -----------------------------------------------------------------------------
-# API Gateway Module
-# -----------------------------------------------------------------------------
-# Purpose:
-#   - Creates an AWS API Gateway REST API to expose the Lambda function.
-#   - Configures HTTP methods and integrations with Lambda.
-#   - Enables API invocation of the backend Lambda function.
-#
-# Responsibilities:
-#   - Create REST API Gateway
-#   - Define resource paths and HTTP methods
-#   - Integrate with Lambda function
-#   - Deploy API to stages
-#
-# Integration:
-#   - Accepts Lambda function ARN and name
-#   - Provides API endpoint for client access
-#   - Works with Lambda permissions for invocation
-
-
-
 # 1. Create the REST API
 resource "aws_apigatewayv2_api" "this" {
   name          = "api-gateway-${var.env}"

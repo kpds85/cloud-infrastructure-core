@@ -9,4 +9,8 @@ variable "lambda_repo_url" { type = string }
 variable "kms_key_arn" {}
 variable "secret_arn" { type = string }
 variable "rds_address" {}
+variable "lambda_service_versions" {
+  type        = map(string)
+  description = "Map of service names to their ECR image tags"
+}
 
