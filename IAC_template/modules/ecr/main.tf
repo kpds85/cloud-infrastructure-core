@@ -21,10 +21,19 @@ resource "aws_ecr_repository" "this" {
   }
   # BOOTSTRAP: Pushes a dummy image so Lambda can be created for the first time
   provisioner "local-exec" {
-    command = <<-EOT
-      aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${self.repository_url}
-      docker pull public.ecr.aws/lambda/python:3.9
-      docker tag public.ecr.aws/lambda/python:3.9 ${self.repository_url}:v0.0.1
+    command = <<EOT
+      # 1. Assume the privileged role and export temporary credentials
+      export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s" \
+      $(aws sts assume-role \
+        --role-arn "arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole" \
+        --role-session-name "ECR-Bootstrap-Session" \
+        --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
+        --output text)) && \
+      
+      # 2. Perform the Docker login, pull, tag, and push using the assumed identity
+      aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${self.repository_url} && \
+      docker pull public.ecr.aws/lambda/python:3.9 && \
+      docker tag public.ecr.aws/lambda/python:3.9 ${self.repository_url}:v0.0.1 && \
       docker push ${self.repository_url}:v0.0.1
     EOT
   }
