@@ -120,8 +120,9 @@ module "ecr" {
 }
 
 module "lambda" {
-  source = "../../modules/lambda"
-  env    = var.env_name
+  source     = "../../modules/lambda"
+  depends_on = [module.ecr]
+  env        = var.env_name
 
   # Network - Essential for connecting to RDS and S3 Gateway
   private_subnet_ids = module.vpc.subnet_ids
@@ -138,7 +139,8 @@ module "lambda" {
   rds_address = module.rds.rds_address
 
   # Image Source
-  lambda_repo_url = module.ecr.repository_urls["lambda-api-1"]
+  lambda_repo_url         = module.ecr.repository_urls["lambda-api-1"]
+  lambda_service_versions = var.lambda_service_versions
 }
 
 ## Deploy API Gateway AFTER Lambda (uses Lambda outputs)

@@ -23,3 +23,8 @@ variable "enable_flow_log" {
 }
 variable "target_execution_role_arn" {}
 
+variable "lambda_service_versions" {
+  type        = map(string)
+  description = "Map of service names to their ECR image tags"
+}
+
