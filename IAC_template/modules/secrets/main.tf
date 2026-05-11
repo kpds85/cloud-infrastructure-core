@@ -24,7 +24,7 @@ resource "random_password" "db_password" {
 
 # 2. Create the Secret "Container"
 resource "aws_secretsmanager_secret" "db_secret" {
-  name       = "rds-db-password-${var.env}-v1"
+  name       = "rds-db-password-${var.env}-v5"
   kms_key_id = aws_kms_key.rds_key.arn # Link to your KMS key
 }
 
