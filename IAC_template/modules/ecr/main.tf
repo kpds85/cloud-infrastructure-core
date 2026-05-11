@@ -19,6 +19,15 @@ resource "aws_ecr_repository" "this" {
   image_scanning_configuration {
     scan_on_push = true
   }
+  # BOOTSTRAP: Pushes a dummy image so Lambda can be created for the first time
+  provisioner "local-exec" {
+    command = <<-EOT
+      aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${self.repository_url}
+      docker pull public.ecr.aws/lambda/python:3.9
+      docker tag public.ecr.aws/lambda/python:3.9 ${self.repository_url}:v0.0.1
+      docker push ${self.repository_url}:v0.0.1
+    EOT
+  }
 }
 
 # Optional: Add a lifecycle policy to clean up old images (Enterprise Best Practice)

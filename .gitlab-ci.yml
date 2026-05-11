@@ -10,10 +10,16 @@ stages:
   - destroy
   - promote
 
+services:
+  - name: docker:24.0.5-dind
+    alias: docker
+
 variables:
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
   AWS_DEFAULT_REGION: "us-east-1"
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
 
 # 1. SHARED AUTHENTICATION LOGIC
 .terraform_auth:
@@ -23,7 +29,7 @@ variables:
   before_script:
     - |
       # Install tools (Required for hashicorp/terraform image)
-      apk add --no-cache curl unzip bash aws-cli libc6-compat
+      apk add --no-cache curl unzip bash aws-cli libc6-compat docker
       
       echo "DEBUG: Attempting to assume role: ${AWS_DEPLOY_ROLE_ARN}"
       

@@ -120,8 +120,9 @@ module "ecr" {
 }
 
 module "lambda" {
-  source = "../../modules/lambda"
-  env    = var.env_name
+  source     = "../../modules/lambda"
+  depends_on = [module.ecr]
+  env        = var.env_name
 
   # Network - Essential for connecting to RDS and S3 Gateway
   private_subnet_ids = module.vpc.subnet_ids
