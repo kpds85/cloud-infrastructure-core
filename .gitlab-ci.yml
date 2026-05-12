@@ -23,6 +23,9 @@ variables:
 
 # 1. SHARED AUTHENTICATION LOGIC
 .terraform_auth:
+  # HIGHLIGHT: Prevents 15 apps from locking the state at once
+  # Queues triggers so they run sequentially per environment
+  resource_group: terraform_lock_${CI_ENVIRONMENT_NAME}
   id_tokens:
     GITLAB_OIDC_TOKEN: 
       aud: https://gitlab.com
@@ -55,18 +58,33 @@ terraform_fmt:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
-# 3. DEV ENVIRONMENT
-.dev_plan_rules:
+# 2. UPDATED DEV RULES
+.dev_rules:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - IAC_template/environments/dev/**/*  # Detection for any app-specific JSON update
+        - IAC_template/modules/**/*
 
-.dev_apply_rules:
+# 1. Rules for the STAGING branch (TEST environment)
+.test_rules:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+      changes:
+        - IAC_template/environments/test/*.auto.tfvars.json
+        - IAC_template/modules/**/*
+
+# 2. Rules for the MAIN branch (PROD environment)
+.prod_rules:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - IAC_template/environments/prod/*.auto.tfvars.json
+        - IAC_template/modules/**/*
 
 plan_dev:
-  extends: [.terraform_auth, .dev_plan_rules]
+  extends: [.terraform_auth, .dev_rules]
   stage: plan
   environment: { name: dev }
   script: 
@@ -76,7 +94,7 @@ plan_dev:
     paths: [ "IAC_template/environments/dev/tfplan" ] # Path relative to project root
 
 apply_dev:
-  extends: [.terraform_auth, .dev_apply_rules]
+  extends: [.terraform_auth, .dev_rules]
   stage: apply
   environment: { name: dev }
   script: [ "terraform apply -auto-approve tfplan" ]
@@ -106,13 +124,9 @@ apply_destroy_dev:
   when: manual
   needs: ["plan_destroy_dev"]
 
-# 4. TEST & PROD ENVIRONMENTS
-.tag_rules:
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
 
 plan_test:
-  extends: [.terraform_auth, .tag_rules]
+  extends: [.terraform_auth, .test_rules]
   stage: plan
   environment: { name: test }
   script: [ "terraform plan -out=tfplan" ]
@@ -120,14 +134,14 @@ plan_test:
     paths: [ "IAC_template/environments/test/tfplan" ]
 
 apply_test:
-  extends: [.terraform_auth, .tag_rules]
+  extends: [.terraform_auth, .test_rules]
   stage: apply
   environment: { name: test }
   when: manual
-  script: [ "terraform apply -auto-approve tfplan" ]
+  script: "terraform apply -auto-approve tfplan"
 
 plan_prod:
-  extends: [.terraform_auth, .tag_rules]
+  extends: [.terraform_auth, .prod_rules]
   stage: promote
   environment: { name: prod }
   script: [ "terraform plan -out=tfplan" ]
@@ -136,7 +150,7 @@ plan_prod:
     paths: [ "IAC_template/environments/prod/tfplan" ]
 
 apply_prod:
-  extends: [.terraform_auth, .tag_rules]
+  extends: [.terraform_auth, .prod_rules]
   stage: promote
   environment: { name: prod }
   when: manual
