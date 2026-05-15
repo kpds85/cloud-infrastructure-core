@@ -78,7 +78,7 @@ plan_dev:
     - if: '$CI_COMMIT_BRANCH != "main" && $CI_COMMIT_TAG == null'
     - when: never
   script:
-    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -out=tfplan
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json -out=tfplan
   artifacts:
     paths: [ "IAC_template/tfplan" ]
 
@@ -115,7 +115,7 @@ plan_stable_dev:
         - IAC_template/**/*
     - when: never
   script:
-    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -out=tfplan
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json  -out=tfplan
   artifacts:
     paths: [ "IAC_template/tfplan" ]
 
@@ -146,7 +146,7 @@ plan_staging:
     - if: '$CI_COMMIT_TAG =~ /.*-rc.*/'
     - when: never
   script:
-    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -out=tfplan
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json  -out=tfplan
   artifacts:
     paths: [ "IAC_template/tfplan" ]
 
@@ -177,7 +177,7 @@ plan_prod:
     - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
     - when: never
   script:
-    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -out=tfplan
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json  -out=tfplan
   artifacts:
     paths: [ "IAC_template/tfplan" ]
 

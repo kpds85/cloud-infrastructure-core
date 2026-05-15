@@ -17,6 +17,3 @@ trusted_accounts          = ["123456789012", "987654321098"] # Test and Prod acc
 enable_flow_log           = true
 log_retention             = 30
 target_execution_role_arn = "arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole"
-lambda_service_versions = {
-  "lambda-api-1" = "22b8d17c"
-}

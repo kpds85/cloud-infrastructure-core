@@ -15,6 +15,3 @@ repository_names          = ["lambda-api-1"]
 enable_flow_log           = true
 log_retention             = 30
 target_execution_role_arn = "arn:aws:iam::123456789012:role/FAIRIACTerraformExecutionRole"
-lambda_service_versions = {
-  "lambda-api-1" = "22b8d17c"
-}
