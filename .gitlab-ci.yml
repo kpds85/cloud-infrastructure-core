@@ -57,6 +57,15 @@ terraform_fmt:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
+# GLOBAL FORMATTING
+terraform_validate:
+  stage: validate
+  script: [ "terraform validate" ]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
 # DEV ENVIRONMENT: Feature-branch fast plan/apply in Dev AWS account
 plan_dev:
   extends: [.terraform_workspace]
