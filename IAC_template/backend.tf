@@ -7,7 +7,8 @@ terraform {
     region               = "us-east-1"
     workspace_key_prefix = "environments"
     encrypt              = true
-    dynamodb_table       = "fair-terraform-locks"
+    #dynamodb_table       = "fair-terraform-locks"
+    use_lockfile = true
 
     assume_role = {
       role_arn = "arn:aws:iam::099014786457:role/FAIRIACTerraformExecutionRole"
