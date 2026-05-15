@@ -74,10 +74,9 @@ plan_dev:
   stage: plan
   environment: { name: dev }
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH != "main"'
-      changes:
-        - IAC_template/**/*  # Any IAC changes trigger dev plan
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME != "main"'
+    - if: '$CI_COMMIT_BRANCH != "main" && $CI_COMMIT_TAG == null'
+    - when: never
   script:
     - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -out=tfplan
   artifacts:
@@ -90,6 +89,10 @@ apply_dev:
   stage: apply
   environment: { name: dev }
   when: manual
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME != "main"'
+    - if: '$CI_COMMIT_BRANCH != "main" && $CI_COMMIT_TAG == null'
+    - when: never
   needs:
     - job: "plan_dev"
       optional: true
@@ -104,9 +107,13 @@ plan_stable_dev:
   stage: plan
   environment: { name: stable-dev }
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
       changes:
         - IAC_template/**/*
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG == null'
+      changes:
+        - IAC_template/**/*
+    - when: never
   script:
     - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -out=tfplan
   artifacts:
@@ -119,6 +126,9 @@ apply_stable_dev:
   stage: apply
   environment: { name: stable-dev }
   when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG == null'
+    - when: never
   needs:
     - job: "plan_stable_dev"
       optional: true
@@ -134,6 +144,7 @@ plan_staging:
   environment: { name: staging }
   rules:
     - if: '$CI_COMMIT_TAG =~ /.*-rc.*/'
+    - when: never
   script:
     - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -out=tfplan
   artifacts:
@@ -146,6 +157,9 @@ apply_staging:
   stage: apply
   environment: { name: staging }
   when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /.*-rc.*/'
+    - when: never
   needs:
     - job: "plan_staging"
       optional: true
@@ -161,6 +175,7 @@ plan_prod:
   environment: { name: prod }
   rules:
     - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
+    - when: never
   script:
     - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -out=tfplan
   artifacts:
@@ -173,6 +188,9 @@ apply_prod:
   stage: promote
   environment: { name: prod }
   when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
+    - when: never
   needs:
     - job: "plan_prod"
       optional: true
