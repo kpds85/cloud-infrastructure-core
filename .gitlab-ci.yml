@@ -81,7 +81,9 @@ apply_dev:
   stage: apply
   environment: { name: dev }
   when: manual
-  needs: ["plan_dev"]
+  needs:
+    - job: "plan_dev"
+      optional: true
   script:
     - terraform apply -auto-approve tfplan
 
@@ -135,7 +137,9 @@ apply_staging:
   stage: apply
   environment: { name: staging }
   when: manual
-  needs: ["plan_staging"]
+  needs:
+    - job: "plan_staging"
+      optional: true
   script:
     - terraform apply -auto-approve tfplan
 
@@ -160,7 +164,9 @@ apply_prod:
   stage: promote
   environment: { name: prod }
   when: manual
-  needs: ["plan_prod"]
+  needs:
+    - job: "plan_prod"
+      optional: true
   script:
     - terraform apply -auto-approve tfplan
 
