@@ -2,7 +2,7 @@ terraform {
   required_version = ">= 1.2"
 
   backend "s3" {
-    bucket               = "fair-terraform-state"
+    bucket               = "fair-nbd-terraform-state"
     key                  = "terraform.tfstate"
     region               = "us-east-1"
     workspace_key_prefix = "environments"
