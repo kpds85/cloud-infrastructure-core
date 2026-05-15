@@ -108,7 +108,9 @@ apply_stable_dev:
   stage: apply
   environment: { name: stable-dev }
   when: manual
-  needs: ["plan_stable_dev"]
+  needs:
+    - job: "plan_stable_dev"
+      optional: true
   script:
     - terraform apply -auto-approve tfplan
 
