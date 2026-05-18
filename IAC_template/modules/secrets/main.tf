@@ -24,7 +24,7 @@ resource "random_password" "db_password" {
 
 # 2. Create the Secret "Container" .. make sure on destrution we clean up the password manually before recreating (as it will just be marked for deletion and auto removal happens after 7 days) 
 resource "aws_secretsmanager_secret" "db_secret" {
-  name       = "rds-db-password-${var.env}-v5"
+  name       = "rds-db-password-${var.env}-v6"
   kms_key_id = aws_kms_key.rds_key.arn # Link to your KMS key
 }
 
