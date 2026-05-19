@@ -74,8 +74,10 @@ plan_dev:
   stage: plan
   environment: { name: dev }
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME != "main"'
-    - if: '$CI_COMMIT_BRANCH != "main" && $CI_COMMIT_TAG == null'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"' # BLOCK MR
+      when: never
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main"'
+      when: on_success
     - when: never
   script:
     - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json -out=tfplan
@@ -90,8 +92,10 @@ apply_dev:
   environment: { name: dev }
   when: manual
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME != "main"'
-    - if: '$CI_COMMIT_BRANCH != "main" && $CI_COMMIT_TAG == null'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"' # BLOCK MR
+      when: never
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main"'
+      when: on_success
     - when: never
   needs:
     - job: "plan_dev"
