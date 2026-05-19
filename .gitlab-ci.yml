@@ -151,10 +151,9 @@ apply_stable_dev:
     ENVIRONMENT_NAME: "stable-dev"
   stage: apply
   environment: { name: stable-dev }
-  when: manual
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG == null'
-      when: on_success
+      when: manual
     - when: never
   needs:
     - job: "plan_stable_dev"
