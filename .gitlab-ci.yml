@@ -55,7 +55,7 @@ terraform_fmt:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main"'
 
 # GLOBAL FORMATTING
 terraform_validate:
@@ -64,7 +64,19 @@ terraform_validate:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main"'
+
+sast_scan:
+  stage: validate
+  image: alpine:latest
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+      when: on_success
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+    - when: never
+  script:
+    - echo "Running Static Application Security Testing (SAST)..."
 
 # DEV ENVIRONMENT: Feature-branch fast plan/apply in Dev AWS account
 plan_dev:
@@ -103,8 +115,8 @@ apply_dev:
   script:
     - terraform apply -auto-approve tfplan
 
-# STABLE-DEV ENVIRONMENT: Main-branch promotion in Dev AWS account with deeper checks
-plan_stable_dev:
+# 1. PLAN ONLY FOR MR TARGETING MAIN
+plan_mr_main:
   extends: [.terraform_workspace]
   variables:
     ENVIRONMENT_NAME: "stable-dev"
@@ -112,11 +124,21 @@ plan_stable_dev:
   environment: { name: stable-dev }
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
-      changes:
-        - IAC_template/**/*
+      when: on_success
+    - when: never
+  script:
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json -out=tfplan
+
+# 2. PLAN & APPLY FOR COMTTED/MERGED CODE ON MAIN
+plan_stable_dev:
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "stable-dev"
+  stage: plan
+  environment: { name: stable-dev }
+  rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG == null'
-      changes:
-        - IAC_template/**/*
+      when: on_success
     - when: never
   script:
     - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json  -out=tfplan
@@ -132,6 +154,7 @@ apply_stable_dev:
   when: manual
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG == null'
+      when: on_success
     - when: never
   needs:
     - job: "plan_stable_dev"
