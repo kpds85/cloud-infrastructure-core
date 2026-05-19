@@ -21,18 +21,19 @@ variables:
   DOCKER_HOST: tcp://docker:2375
   DOCKER_TLS_CERTDIR: ""
 
-# 1. SHARED AUTHENTICATION LOGIC
-.terraform_auth:
+# SHARED AUTHENTICATION AND TERRAFORM SETUP
+.terraform_workspace:
+  resource_group: terraform_lock_${ENVIRONMENT_NAME}
   id_tokens:
-    GITLAB_OIDC_TOKEN: 
+    GITLAB_OIDC_TOKEN:
       aud: https://gitlab.com
   before_script:
     - |
-      # Install tools (Required for hashicorp/terraform image)
+      # Install tools
       apk add --no-cache curl unzip bash aws-cli libc6-compat docker
-      
+
       echo "DEBUG: Attempting to assume role: ${AWS_DEPLOY_ROLE_ARN}"
-      
+
       # Assume Role and Export Credentials
       export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s" \
       $(aws sts assume-role-with-web-identity \
@@ -42,106 +43,186 @@ variables:
         --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
         --output text))
         echo "DEBUG: Successfully assumed role and set AWS credentials, value of AWS_ACCESS_KEY_ID is ${AWS_ACCESS_KEY_ID}"
-      # Change directory to the environment folder
-      cd IAC_template/environments/${CI_ENVIRONMENT_NAME}
-      terraform init -input=false -backend-config=backend.tfvars
+      # Change to shared Terraform root
+      cd IAC_template
+      terraform init -input=false
+      terraform workspace select ${ENVIRONMENT_NAME} || terraform workspace new ${ENVIRONMENT_NAME}
 
-# 2. GLOBAL FORMATTING
+# GLOBAL FORMATTING
 terraform_fmt:
   stage: fmt
   script: [ "terraform fmt -check -recursive" ]
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"' 
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
-# 3. DEV ENVIRONMENT
-.dev_plan_rules:
+# GLOBAL FORMATTING
+terraform_validate:
+  stage: validate
+  script: [ "terraform validate" ]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
-.dev_apply_rules:
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-
+# DEV ENVIRONMENT: Feature-branch fast plan/apply in Dev AWS account
 plan_dev:
-  extends: [.terraform_auth, .dev_plan_rules]
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "dev"
   stage: plan
   environment: { name: dev }
-  script: 
-    # 2. Generate a plan to DESTROY the remaining healthy resources (VPC, SGs, etc.)
-    - "terraform plan -out=tfplan"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"' # BLOCK MR
+      when: never
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main"'
+      when: on_success
+    - when: never
+  script:
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json -out=tfplan
   artifacts:
-    paths: [ "IAC_template/environments/dev/tfplan" ] # Path relative to project root
+    paths: [ "IAC_template/tfplan" ]
 
 apply_dev:
-  extends: [.terraform_auth, .dev_apply_rules]
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "dev"
   stage: apply
   environment: { name: dev }
-  script: [ "terraform apply -auto-approve tfplan" ]
   when: manual
-  needs: ["plan_dev"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"' # BLOCK MR
+      when: never
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main"'
+      when: on_success
+    - when: never
+  needs:
+    - job: "plan_dev"
+      optional: true
+  script:
+    - terraform apply -auto-approve tfplan
 
-# 1. See what will be deleted
+# STABLE-DEV ENVIRONMENT: Main-branch promotion in Dev AWS account with deeper checks
+plan_stable_dev:
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "stable-dev"
+  stage: plan
+  environment: { name: stable-dev }
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+      changes:
+        - IAC_template/**/*
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG == null'
+      changes:
+        - IAC_template/**/*
+    - when: never
+  script:
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json  -out=tfplan
+  artifacts:
+    paths: [ "IAC_template/tfplan" ]
+
+apply_stable_dev:
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "stable-dev"
+  stage: apply
+  environment: { name: stable-dev }
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG == null'
+    - when: never
+  needs:
+    - job: "plan_stable_dev"
+      optional: true
+  script:
+    - terraform apply -auto-approve tfplan
+
+# STAGING ENVIRONMENT: Release-candidate tags in Test AWS account
+plan_staging:
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "staging"
+  stage: plan
+  environment: { name: staging }
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /.*-rc.*/'
+    - when: never
+  script:
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json  -out=tfplan
+  artifacts:
+    paths: [ "IAC_template/tfplan" ]
+
+apply_staging:
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "staging"
+  stage: apply
+  environment: { name: staging }
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /.*-rc.*/'
+    - when: never
+  needs:
+    - job: "plan_staging"
+      optional: true
+  script:
+    - terraform apply -auto-approve tfplan
+
+# PROD ENVIRONMENT: Release tags in Prod AWS account
+plan_prod:
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "prod"
+  stage: promote
+  environment: { name: prod }
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
+    - when: never
+  script:
+    - terraform plan -var-file=environments/${ENVIRONMENT_NAME}.tfvars -var-file=environments/${ENVIRONMENT_NAME}/versions.auto.tfvars.json  -out=tfplan
+  artifacts:
+    paths: [ "IAC_template/tfplan" ]
+
+apply_prod:
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "prod"
+  stage: promote
+  environment: { name: prod }
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
+    - when: never
+  needs:
+    - job: "plan_prod"
+      optional: true
+  script:
+    - terraform apply -auto-approve tfplan
+
+# DESTROY DEV (manual, for cleanup)
 plan_destroy_dev:
-  extends: [.terraform_auth]
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "dev"
   stage: destroy
   environment: { name: dev }
   script:
-    - "terraform plan -destroy -out=destroy.tfplan"
+    - terraform plan -destroy -out=destroy.tfplan
   artifacts:
-    paths: [ "IAC_template/environments/dev/destroy.tfplan" ]
+    paths: [ "IAC_template/destroy.tfplan" ]
   when: manual
 
-# 2. Execute the deletion using the plan from step 1
 apply_destroy_dev:
-  extends: [.terraform_auth]
+  extends: [.terraform_workspace]
+  variables:
+    ENVIRONMENT_NAME: "dev"
   stage: destroy
   environment:
     name: dev
     action: stop
   script:
-    - "terraform apply -auto-approve destroy.tfplan"
+    - terraform apply -auto-approve destroy.tfplan
   when: manual
   needs: ["plan_destroy_dev"]
-
-# 4. TEST & PROD ENVIRONMENTS
-.test_tag_rules:
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+-rc\d+$/'  # Matches v1.0.0-rc1
-
-.prod_tag_rules:
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'       # Matches v1.0.0
-
-plan_test:
-  extends: [.terraform_auth, .test_tag_rules]
-  stage: plan
-  environment: { name: test }
-  script: [ "terraform plan -out=tfplan" ]
-  artifacts:
-    paths: [ "IAC_template/environments/test/tfplan" ]
-
-apply_test:
-  extends: [.terraform_auth, .test_tag_rules]
-  stage: apply
-  environment: { name: test }
-  when: manual
-  script: [ "terraform apply -auto-approve tfplan" ]
-
-plan_prod:
-  extends: [.terraform_auth, .prod_tag_rules]
-  stage: promote
-  environment: { name: prod }
-  script: [ "terraform plan -out=tfplan" ]
-  needs: ["apply_test"]
-  artifacts:
-    paths: [ "IAC_template/environments/prod/tfplan" ]
-
-apply_prod:
-  extends: [.terraform_auth, .prod_tag_rules]
-  stage: promote
-  environment: { name: prod }
-  when: manual
-  script: [ "terraform apply -auto-approve tfplan" ]
