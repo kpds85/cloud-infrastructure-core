@@ -50,6 +50,10 @@ provider "aws" {
   }
 }
 
+provider "awscc" {
+  region = "us-east-1" # <-- Configure the cloud control provider
+}
+
 resource "aws_resourcegroups_group" "poc_group" {
   name = "FAIR_${var.env_name}_group"
 
@@ -86,8 +90,6 @@ module "s3" {
   bucket_name = var.bucket_name
   env         = var.env_name
 }
-
-
 
 module "secrets" {
   source             = "./modules/secrets"
@@ -145,6 +147,19 @@ module "api_gateway" {
   lambda_function_arn  = module.lambda.lambda_function_arn  # ← From Lambda
   lambda_function_name = module.lambda.lambda_function_name # ← From Lambda
   allowed_origins      = ["*"]
+}
+
+module "iot_core" {
+  source      = "./modules/iot"
+  environment = var.env_name
+}
+
+module "greengrass_core" {
+  source          = "./modules/green-grass"
+  environment     = var.env_name
+  thing_group_arn = module.iot_core.thing_group_arn
+  tes_role_name   = module.iot_core.tes_role_name
+  app_version     = var.app_version
 }
 
 

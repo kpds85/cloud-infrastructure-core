@@ -1,18 +1,71 @@
-# -----------------------------------------------------------------------------
-# Greengrass Module
-# -----------------------------------------------------------------------------
-# Purpose:
-#   - Deploy Greengrass runtime, Stream Manager SDK, and AI model components to plant devices.
-#   - Enable efficient upload of telemetry/images and reliable download of AI models.
-#
-# Responsibilities:
-#   - Define Greengrass groups for plant devices.
-#   - Configure Greengrass components (Stream Manager, AI model deployment).
-#   - Create Greengrass deployments to push components to devices.
-#   - Manage Stream Manager settings (buffer size, retry policy, destinations).
-#
-# Integration:
-#   - Devices run Greengrass runtime with Stream Manager SDK.
-#   - Stream Manager buffers, batches, and retries uploads to S3.
-#   - Greengrass components pull AI models from S3/ECR using presigned URLs or IAM role alias.
-#   - IoT Core provides trust/authentication for all device communications.
+# 1. Final Destination Data Bucket for Stream Manager
+resource "aws_s3_bucket" "data_bucket" {
+  bucket        = "my-onprem-data-stream-${var.environment}"
+  force_destroy = var.environment == "dev" ? true : false
+}
+
+# 2. Shared Greengrass Artifacts Registry Bucket
+resource "aws_s3_bucket" "gg_artifacts" {
+  bucket        = "my-greengrass-central-artifacts-${var.environment}"
+  force_destroy = var.environment == "dev" ? true : false
+}
+
+# 3. FUTURE-PROOFING: ECR Registry for Container Transitions
+# resource "aws_ecr_repository" "edge_app_repo" {
+# name                 = "edge-folder-scanner-service"
+# image_tag_mutability = "IMMUTABLE"
+#}
+
+# 4. Permissions Policy: S3 (Zip) Read/Write + ECR (Container) Image Pulls
+resource "aws_iam_role_policy" "edge_permissions" {
+  name = "${var.environment}-EdgeExecutionPermissionsPolicy"
+  role = var.tes_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = ["s3:PutObject", "s3:GetObject", "s3:ListBucket"]
+        Resource = [
+          aws_s3_bucket.data_bucket.arn,
+          "${aws_s3_bucket.data_bucket.arn}/*",
+          "${aws_s3_bucket.gg_artifacts.arn}/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:GetAuthorizationToken",
+          "ecr:BatchGetImage",
+          "ecr:GetDownloadUrlForLayer"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# 5. Core Environment Fleet Deployment Model
+resource "awscc_greengrassv2_deployment" "fleet_deployment" {
+  target_arn      = var.thing_group_arn
+  deployment_name = "${var.environment}-fleet-deployment"
+
+  components = {
+    "aws.greengrass.TokenExchangeService" = { component_version = "2.0.10" }
+    "aws.greengrass.StreamManager"        = { component_version = "2.1.9" }
+
+    # Custom Application Component driven dynamically by App Pipeline outputs
+    "com.fair.imageuploader" = {
+      component_version = var.app_version
+
+      # FIX: Pass as a native HCL object map rather than stringifying the whole block
+      configuration_update = {
+        merge = jsonencode({
+          Environment  = var.environment
+          TargetBucket = aws_s3_bucket.data_bucket.id
+        })
+      }
+    }
+  }
+}

@@ -28,3 +28,6 @@ variable "lambda_service_versions" {
   description = "Map of service names to their ECR image tags"
 }
 
+variable "app_version" {
+}
+

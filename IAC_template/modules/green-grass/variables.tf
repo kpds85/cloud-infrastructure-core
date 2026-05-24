@@ -1,2 +1,4 @@
-#These are inputs defined by the module author. 
-#They describe what can be customized when someone uses the module.
+variable "environment" { type = string }
+variable "thing_group_arn" { type = string }
+variable "tes_role_name" { type = string }
+variable "app_version" { type = string }
