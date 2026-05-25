@@ -8,7 +8,7 @@ resource "local_file" "onprem_bootstrap_script" {
     echo "========================================================="
 
     # 1. Download official AWS Greengrass Nucleus runtime (FIXED URL)
-    curl -s https://cloudfront.net > greengrass-nucleus-latest.zip
+    curl -s https://d2s8p88vqu9w66.cloudfront.net/releases/greengrass-nucleus-latest.zip > greengrass-nucleus-latest.zip
     
     # Ensure unzip is installed on the local onprem device
     if ! command -v unzip &> /dev/null; then
@@ -26,10 +26,9 @@ resource "local_file" "onprem_bootstrap_script" {
       --provision true \
       --thing-name "Laptop-OnPrem-${var.env_name}" \
       --thing-group-name "${var.env_name}-edge-fleet" \
-      --region "us-east-1" \
+      --aws-region "us-east-1" \
       --setup-system-service true \
       --deploy-dev-tools true \
-      # FIX: When using a custom alias, you must pass BOTH the alias name AND the execution role name
       --tes-role-name "${var.env_name}-GreengrassTESExecutionRole" \
       --tes-role-alias-name "${var.env_name}-GreengrassTESRoleAlias"
 
