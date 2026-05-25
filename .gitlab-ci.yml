@@ -114,6 +114,11 @@ apply_dev:
       optional: true
   script:
     - terraform apply -auto-approve tfplan
+  artifacts:
+    name: "onprem-bootstrap-scripts"
+    expire_in: 1 week
+    paths:
+      - provision-dev-device.sh
 
 # 1. PLAN ONLY FOR MR TARGETING MAIN
 plan_mr_main:
