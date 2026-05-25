@@ -21,6 +21,14 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    awscc = {
+      source  = "hashicorp/awscc"
+      version = "~> 1.0"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.0"
+    }
   }
 }
 
@@ -51,7 +59,17 @@ provider "aws" {
 }
 
 provider "awscc" {
-  region = "us-east-1" # <-- Configure the cloud control provider
+  region = var.region
+
+  assume_role = {
+    role_arn     = var.target_execution_role_arn
+    session_name = "GitLab-AWSCC-${var.env_name}-Deployment"
+  }
+}
+
+# 4. THE LOCAL PROVIDER BLOCK (Must remain empty)
+provider "local" {
+  # Leave empty. Arguments like 'region' do not exist here.
 }
 
 resource "aws_resourcegroups_group" "poc_group" {
@@ -159,7 +177,9 @@ module "greengrass_core" {
   environment     = var.env_name
   thing_group_arn = module.iot_core.thing_group_arn
   tes_role_name   = module.iot_core.tes_role_name
-  app_version     = var.app_version
+  app_versions    = var.onprem_service_versions
 }
+
+
 
 

@@ -57,7 +57,7 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
 
     # Custom Application Component driven dynamically by App Pipeline outputs
     "com.fair.imageuploader" = {
-      component_version = var.app_version
+      component_version = var.app_versions["com.fair.imageuploader"]
 
       # FIX: Pass as a native HCL object map rather than stringifying the whole block
       configuration_update = {
