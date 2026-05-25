@@ -1,6 +1,6 @@
 # This resource dynamically writes a custom installer script onto your local workspace machine
 resource "local_file" "onprem_bootstrap_script" {
-  filename = "${path.cwd}/provision-${var.environment}-device.sh"
+  filename = "${path.cwd}/provision-${var.env_name}-device.sh"
   content  = <<-EOT
     #!/bin/bash
     echo "========================================================="
