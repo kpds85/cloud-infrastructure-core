@@ -26,9 +26,12 @@ resource "local_file" "onprem_bootstrap_script" {
       --provision true \
       --thing-name "Laptop-OnPrem-${var.env_name}" \
       --thing-group-name "${var.env_name}-edge-fleet" \
-      --tes-role-alias-name "${var.env_name}-GreengrassTESRoleAlias" \
       --region "us-east-1" \
-      --setup-system-service true
+      --setup-system-service true \
+      --deploy-dev-tools true \
+      # FIX: When using a custom alias, you must pass BOTH the alias name AND the execution role name
+      --tes-role-name "${var.env_name}-GreengrassTESExecutionRole" \
+      --tes-role-alias-name "${var.env_name}-GreengrassTESRoleAlias"
 
     # 3. Provision the local disk directories as requried during development -- to be validated by onprem service developers.
     sudo mkdir -p /var/greengrass/images
