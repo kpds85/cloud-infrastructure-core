@@ -34,8 +34,14 @@ resource "local_file" "onprem_bootstrap_script" {
 
     # 3. Provision the local disk directories as requried during development -- to be validated by onprem service developers.
     sudo mkdir -p /var/greengrass/images
+    # 2. Grant full ownership to the default greengrass user
     sudo chmod 777 /var/greengrass/images
-    sudo chown -R ggc_user:ggc_group /var/greengrass/images 
+    sudo chown -R ggc_user:ggc_group /var/greengrass/images
+    sudo mkdir -p /var/greengrass/streams
+
+    # 2. Grant full ownership to the default greengrass user
+    sudo chown -R ggc_user:ggc_group /var/greengrass/streams
+    sudo chmod 700 /var/greengrass/streams 
 
     echo "Provisioning complete! Device has joined target group and is ready to ingest configurations."
   EOT
