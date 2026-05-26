@@ -52,8 +52,8 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
   deployment_name = "${var.environment}-fleet-deployment"
 
   components = {
-    "aws.greengrass.TokenExchangeService" = { component_version = "2.0.10" }
-    "aws.greengrass.StreamManager"        = { component_version = "2.1.9" }
+    "aws.greengrass.TokenExchangeService" = { component_version = "2.0.3" }
+    "aws.greengrass.StreamManager"        = { component_version = "2.3.0" }
 
     # Custom Application Component driven dynamically by App Pipeline outputs
     "com.fair.imageuploader" = {
