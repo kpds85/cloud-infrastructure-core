@@ -57,7 +57,7 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
     }
 
     "aws.greengrass.TokenExchangeService" = {
-      component_version = "2.1.5"
+      component_version = "2.0.3"
     }
 
     "aws.greengrass.StreamManager" = {
