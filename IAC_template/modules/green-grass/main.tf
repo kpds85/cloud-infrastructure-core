@@ -72,10 +72,10 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
     }
 
     # Docker Application Manager 
-    "aws.greengrass.DockerApplicationManager" = { 
-      component_version = "2.0.16" 
+    "aws.greengrass.DockerApplicationManager" = {
+      component_version = "2.0.16"
     }
-    
+
     # 5. Custom Application Component driven dynamically by App Pipeline outputs
     "com.fair.imageuploader" = {
       component_version = var.app_versions["com.fair.imageuploader"]
