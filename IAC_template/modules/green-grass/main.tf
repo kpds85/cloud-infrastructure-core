@@ -51,7 +51,7 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
   deployment_name = "${var.environment}-fleet-deployment"
 
   components = {
-  
+
 
     # 2. KEPT AT YOUR WORKING VERSION: Handles local IAM credentials mapping safely
     "aws.greengrass.TokenExchangeService" = {
