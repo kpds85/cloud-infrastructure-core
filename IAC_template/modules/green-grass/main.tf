@@ -63,7 +63,7 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
 
     # 3. Binds the streaming network globally for the Docker bridge namespace
     "aws.greengrass.StreamManager" = {
-      component_version = "2.1.2"
+      component_version = "2.3.0"
       configuration_update = {
         merge = jsonencode({
           serverUri = "0.0.0.0"
