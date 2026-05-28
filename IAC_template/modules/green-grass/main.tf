@@ -70,12 +70,6 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
         })
       }
     }
-
-    # 4. BALANCED VERSION: High enough to support Nucleus 2.17.0, but compatible with TES 2.0.3
-    "aws.greengrass.DockerApplicationManager" = {
-      component_version = "2.0.25"
-    }
-
     # 5. Custom Application Component driven dynamically by App Pipeline outputs
     "com.fair.imageuploader" = {
       component_version = var.app_versions["com.fair.imageuploader"]
