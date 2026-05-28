@@ -51,15 +51,17 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
   deployment_name = "${var.environment}-fleet-deployment"
 
   components = {
-    # FIX: Explicitly pin the Nucleus version to prevent background downgrades!
+    # 1. Pins the Nucleus to your edge platform baseline
     "aws.greengrass.Nucleus" = {
       component_version = "2.17.0"
     }
 
+    # 2. KEPT AT YOUR WORKING VERSION: Handles local IAM credentials mapping safely
     "aws.greengrass.TokenExchangeService" = {
       component_version = "2.0.3"
     }
 
+    # 3. Binds the streaming network globally for the Docker bridge namespace
     "aws.greengrass.StreamManager" = {
       component_version = "2.3.0"
       configuration_update = {
@@ -69,10 +71,12 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
       }
     }
 
+    # 4. BALANCED VERSION: High enough to support Nucleus 2.17.0, but compatible with TES 2.0.3
     "aws.greengrass.DockerApplicationManager" = {
-      component_version = "2.0.10"
+      component_version = "2.1.0"
     }
 
+    # 5. Custom Application Component driven dynamically by App Pipeline outputs
     "com.fair.imageuploader" = {
       component_version = var.app_versions["com.fair.imageuploader"]
       configuration_update = {
