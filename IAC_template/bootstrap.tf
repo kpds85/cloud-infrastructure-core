@@ -32,16 +32,30 @@ resource "local_file" "onprem_bootstrap_script" {
       --tes-role-name "${var.env_name}-GreengrassTESExecutionRole" \
       --tes-role-alias-name "${var.env_name}-GreengrassTESRoleAlias"
 
-    # 3. Provision the local disk directories as requried during development -- to be validated by onprem service developers.
+    # 3. Provision the local disk directories as required during development
+    echo "Configuring filesystem paths and user permissions..."
+    
+    # Setup images folder
     sudo mkdir -p /var/greengrass/images
-    # 2. Grant full ownership to the default greengrass user
     sudo chmod 777 /var/greengrass/images
     sudo chown -R ggc_user:ggc_group /var/greengrass/images
+    
+    # Setup streams folder
     sudo mkdir -p /var/greengrass/streams
-
-    # 2. Grant full ownership to the default greengrass user
-    sudo chown -R ggc_user:ggc_group /var/greengrass/streams
     sudo chmod 700 /var/greengrass/streams 
+    sudo chown -R ggc_user:ggc_group /var/greengrass/streams
+
+    # FIX: Add the unprivileged Greengrass service user to the host's Docker engine group.
+    # Without this, DockerApplicationManager cannot execute 'docker run' as ggc_user.
+    if getent group docker > /dev/null; then
+        echo "Adding ggc_user to the docker group..."
+        sudo usermod -aG docker ggc_user
+        
+        # Force the local Docker daemon to pick up group membership changes instantly
+        sudo systemctl restart docker || true
+    else
+        echo "WARNING: Docker group not found. Ensure Docker is installed on this machine!"
+    fi
 
     echo "Provisioning complete! Device has joined target group and is ready to ingest configurations."
   EOT

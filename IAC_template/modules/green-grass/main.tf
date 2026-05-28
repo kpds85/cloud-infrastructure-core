@@ -11,10 +11,10 @@ resource "aws_s3_bucket" "gg_artifacts" {
 }
 
 # 3. FUTURE-PROOFING: ECR Registry for Container Transitions
-# resource "aws_ecr_repository" "edge_app_repo" {
-# name                 = "edge-folder-scanner-service"
-# image_tag_mutability = "IMMUTABLE"
-#}
+resource "aws_ecr_repository" "edge_app_repo" {
+  name                 = "fair-edge-folder-scanner-service"
+  image_tag_mutability = "IMMUTABLE"
+}
 
 # 4. Permissions Policy: S3 (Zip) Read/Write + ECR (Container) Image Pulls
 resource "aws_iam_role_policy" "edge_permissions" {
@@ -45,27 +45,26 @@ resource "aws_iam_role_policy" "edge_permissions" {
     ]
   })
 }
-
-# 5. Core Environment Fleet Deployment Model
 resource "awscc_greengrassv2_deployment" "fleet_deployment" {
   target_arn      = var.thing_group_arn
   deployment_name = "${var.environment}-fleet-deployment"
 
   components = {
-    "aws.greengrass.TokenExchangeService" = { component_version = "2.0.3" }
-    "aws.greengrass.StreamManager"        = { component_version = "2.3.0" }
-
-    # Custom Application Component driven dynamically by App Pipeline outputs
+    "aws.greengrass.TokenExchangeService" = {
+      component_version = "2.0.3"
+    }
+    "aws.greengrass.StreamManager" = {
+      component_version    = "2.3.0"
+      configuration_update = { merge = jsonencode({ serverUri = "0.0.0.0" }) }
+    }
+    "aws.greengrass.DockerApplicationManager" = {
+      component_version = "2.0.10"
+    }
     "com.fair.imageuploader" = {
-      component_version = var.app_versions["com.fair.imageuploader"]
-
-      # FIX: Pass as a native HCL object map rather than stringifying the whole block
-      configuration_update = {
-        merge = jsonencode({
-          Environment  = var.environment
-          TargetBucket = aws_s3_bucket.data_bucket.id
-        })
-      }
+      component_version    = var.app_versions["com.fair.imageuploader"]
+      configuration_update = { merge = jsonencode({ Environment = var.environment, TargetBucket = aws_s3_bucket.data_bucket.id }) }
     }
   }
 }
+
+
