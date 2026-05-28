@@ -58,12 +58,12 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
 
     # 2. KEPT AT YOUR WORKING VERSION: Handles local IAM credentials mapping safely
     "aws.greengrass.TokenExchangeService" = {
-      component_version = "2.0.3"
+      component_version = ">0.0.0"
     }
 
     # 3. Binds the streaming network globally for the Docker bridge namespace
     "aws.greengrass.StreamManager" = {
-      component_version = "2.3.0"
+      component_version = ">0.0.0"
       configuration_update = {
         merge = jsonencode({
           serverUri = "0.0.0.0"
@@ -73,7 +73,7 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
 
     # 4. BALANCED VERSION: High enough to support Nucleus 2.17.0, but compatible with TES 2.0.3
     "aws.greengrass.DockerApplicationManager" = {
-      component_version = "2.1.0"
+      component_version = ">0.0.0"
     }
 
     # 5. Custom Application Component driven dynamically by App Pipeline outputs
