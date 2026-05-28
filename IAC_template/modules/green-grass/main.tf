@@ -45,24 +45,42 @@ resource "aws_iam_role_policy" "edge_permissions" {
     ]
   })
 }
+# 5. Core Environment Fleet Deployment Model
 resource "awscc_greengrassv2_deployment" "fleet_deployment" {
   target_arn      = var.thing_group_arn
   deployment_name = "${var.environment}-fleet-deployment"
 
   components = {
+    # FIX: Explicitly pin the Nucleus version to prevent background downgrades!
+    "aws.greengrass.Nucleus" = {
+      component_version = "2.17.0"
+    }
+
     "aws.greengrass.TokenExchangeService" = {
-      component_version = "2.0.3"
+      component_version = "2.1.5"
     }
+
     "aws.greengrass.StreamManager" = {
-      component_version    = "2.3.0"
-      configuration_update = { merge = jsonencode({ serverUri = "0.0.0.0" }) }
+      component_version = "2.3.0"
+      configuration_update = {
+        merge = jsonencode({
+          serverUri = "0.0.0.0"
+        })
+      }
     }
+
     "aws.greengrass.DockerApplicationManager" = {
       component_version = "2.0.10"
     }
+
     "com.fair.imageuploader" = {
-      component_version    = var.app_versions["com.fair.imageuploader"]
-      configuration_update = { merge = jsonencode({ Environment = var.environment, TargetBucket = aws_s3_bucket.data_bucket.id }) }
+      component_version = var.app_versions["com.fair.imageuploader"]
+      configuration_update = {
+        merge = jsonencode({
+          Environment  = var.environment
+          TargetBucket = aws_s3_bucket.data_bucket.id
+        })
+      }
     }
   }
 }
