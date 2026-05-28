@@ -52,6 +52,9 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
 
   components = {
 
+    "aws.greengrass.Nucleus" = {
+      component_version = "2.17.0"
+    }
 
     # 2. KEPT AT YOUR WORKING VERSION: Handles local IAM credentials mapping safely
     "aws.greengrass.TokenExchangeService" = {
@@ -70,7 +73,7 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
 
     # 4. BALANCED VERSION: High enough to support Nucleus 2.17.0, but compatible with TES 2.0.3
     "aws.greengrass.DockerApplicationManager" = {
-      component_version = "2.0.16"
+      component_version = "2.0.25"
     }
 
     # 5. Custom Application Component driven dynamically by App Pipeline outputs
