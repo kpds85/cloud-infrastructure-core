@@ -67,7 +67,7 @@ resource "awscc_greengrassv2_deployment" "fleet_deployment" {
       configuration_update = {
         merge = jsonencode({
           STREAM_MANAGER_STORE_ROOT_DIR = "/greengrass/v2/work/aws.greengrass.StreamManager"
-          serverUri = "0.0.0.0"
+          serverUri                     = "0.0.0.0"
           exportDefinition = {
             s3 = {
               enabled = true
