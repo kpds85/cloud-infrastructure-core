@@ -21,6 +21,14 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    awscc = {
+      source  = "hashicorp/awscc"
+      version = "~> 1.0"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.0"
+    }
   }
 }
 
@@ -48,6 +56,20 @@ provider "aws" {
     role_arn     = var.target_execution_role_arn
     session_name = "GitLab-${var.env_name}-Deployment"
   }
+}
+
+provider "awscc" {
+  region = var.region
+
+  assume_role = {
+    role_arn     = var.target_execution_role_arn
+    session_name = "GitLab-AWSCC-${var.env_name}-Deployment"
+  }
+}
+
+# 4. THE LOCAL PROVIDER BLOCK (Must remain empty)
+provider "local" {
+  # Leave empty. Arguments like 'region' do not exist here.
 }
 
 resource "aws_resourcegroups_group" "poc_group" {
@@ -86,8 +108,6 @@ module "s3" {
   bucket_name = var.bucket_name
   env         = var.env_name
 }
-
-
 
 module "secrets" {
   source             = "./modules/secrets"
@@ -146,5 +166,20 @@ module "api_gateway" {
   lambda_function_name = module.lambda.lambda_function_name # ← From Lambda
   allowed_origins      = ["*"]
 }
+
+module "iot_core" {
+  source      = "./modules/iot"
+  environment = var.env_name
+}
+
+module "greengrass_core" {
+  source          = "./modules/green-grass"
+  environment     = var.env_name
+  thing_group_arn = module.iot_core.thing_group_arn
+  tes_role_name   = module.iot_core.tes_role_name
+  app_versions    = var.onprem_service_versions
+}
+
+
 
 

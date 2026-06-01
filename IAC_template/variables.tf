@@ -28,3 +28,8 @@ variable "lambda_service_versions" {
   description = "Map of service names to their ECR image tags"
 }
 
+variable "onprem_service_versions" {
+  type        = map(string)
+  description = "Map of service names to their ECR image tags"
+}
+
